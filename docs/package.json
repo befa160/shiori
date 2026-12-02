@@ -11,7 +11,7 @@
     "node": ">=26"
   },
   "devDependencies": {
-    "mermaid": "^12.3.0",
+    "mermaid": "^12.4.0",
     "vitepress": "^1.6.4"
   },
   "overrides": {
