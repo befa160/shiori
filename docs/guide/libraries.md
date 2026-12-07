@@ -38,6 +38,8 @@ Shiori lit le **numéro** dans le nom du fichier. Il reconnaît, sans tenir comp
 
 Ce qui est entre crochets ou parenthèses est ignoré (`[Team]`, `(2019)`, `(Digital)`), et une année seule n'est jamais prise pour un numéro. Dans une série, l'ordre est : tomes, puis chapitres hors tome, puis spéciaux, puis les fichiers sans numéro reconnu, chacun par numéro puis par nom.
 
+Le nom de la série vient du fichier (ce qui précède le numéro), sinon du dossier. Dans le nom du dossier, une plage (`Akira 01-06`, `Akira T01-06`) est retirée, mais un nombre seul à la fin fait partie du titre (`Golgo 13`, `Mob Psycho 100`).
+
 Des fichiers posés directement à la racine de la bibliothèque sont regroupés par nom de série ; ils rejoignent la série-dossier du même nom s'il y en a une.
 
 ## Formats
