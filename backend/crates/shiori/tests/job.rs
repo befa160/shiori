@@ -331,3 +331,35 @@ async fn an_unreadable_folder_keeps_its_volumes() {
     assert_eq!(row.get::<String, _>("status"), "failed");
     assert_eq!(f.series().await, before);
 }
+
+/// Fichier déjà connu devenu illisible (coupure du NAS, droits) : sa série et ce qui s'y
+/// rattache sont gardés ; le fichier reste signalé et sera repris au prochain scan réussi.
+#[cfg(unix)]
+#[tokio::test]
+async fn an_unreadable_known_file_keeps_its_series() {
+    use std::os::unix::fs::PermissionsExt;
+    let f = Fixture::new().await;
+    let scanner = Scanner::new(1, 30);
+    f.pass(&scanner, f.request(None)).await;
+    let before = f.series().await;
+    let file = f.root().join("bad-crc.cbz");
+    std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o000)).unwrap();
+    if std::fs::File::open(&file).is_ok() {
+        return; // root lit tout : rien à vérifier
+    }
+    let rehash = ScanRequest {
+        rehash: true,
+        ..f.request(None)
+    };
+    let row = f.pass(&scanner, rehash).await;
+    std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o644)).unwrap();
+    assert_eq!(row.get::<String, _>("status"), "completed");
+    assert_eq!(
+        f.series().await,
+        before,
+        "la série d'un seul tome est gardée"
+    );
+    // Lisible à nouveau : tout redevient normal.
+    f.pass(&scanner, f.request(None)).await;
+    assert_eq!(f.series().await, before);
+}

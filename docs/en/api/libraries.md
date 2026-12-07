@@ -6,7 +6,7 @@ A library:
 { "id": 1, "name": "Manga", "root": "/libraries/manga", "kind": "manga", "watch": true, "series_count": 42, "volume_count": 318 }
 ```
 
-`kind`: `manga`, `comics` or `webtoon` (default reading direction). `root`: absolute path, `/` separators, no trailing `/`. `watch`: folders watched.
+`kind`: `manga`, `comics` or `webtoon` (default reading direction). `root`: absolute path, `/` separators, no trailing `/`; empty for a reader (only the administrator sees server paths). `watch`: folders watched.
 
 ### `GET /api/libraries`
 

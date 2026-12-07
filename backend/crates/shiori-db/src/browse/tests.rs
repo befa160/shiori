@@ -344,6 +344,13 @@ async fn a_reader_sees_only_the_libraries_opened_to_him() {
         names(f.db.library_summaries(&admin).await.unwrap()),
         ["Autre", "Lib"]
     );
+    // Le chemin sur le serveur n'est montré qu'à l'administrateur.
+    assert_eq!(f.db.library_summaries(&bob).await.unwrap()[0].root, "");
+    assert!(
+        !f.db.library_summaries(&admin).await.unwrap()[0]
+            .root
+            .is_empty()
+    );
     let series: Vec<String> =
         f.db.all_series(&bob)
             .await

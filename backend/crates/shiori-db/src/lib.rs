@@ -333,8 +333,19 @@ impl Db {
                     .execute(&mut **tx)
                     .await?;
             }
+            // Fichier présent mais sans tome fiable (lecture interrompue, modifié pendant le scan) :
+            // l'emplacement reste, avec sa taille et sa date d'avant, donc la lecture répond « à
+            // rescanner » ; l'effacer supprimerait la série d'un seul tome et tout ce qui s'y
+            // rattache (fiche, sources, collections).
+            (None, Some(_)) => {
+                sqlx::query("UPDATE file_locations SET last_seen_run = ? WHERE path = ?")
+                    .bind(run)
+                    .bind(key)
+                    .execute(&mut **tx)
+                    .await?;
+            }
             _ => {
-                // Pas de tome fiable : le prochain scan devra tout refaire.
+                // Fichier disparu : le prochain scan devra tout refaire.
                 sqlx::query("DELETE FROM file_locations WHERE path = ?")
                     .bind(key)
                     .execute(&mut **tx)

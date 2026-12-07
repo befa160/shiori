@@ -6,7 +6,7 @@ Une bibliothèque :
 { "id": 1, "name": "Mangas", "root": "/bibliotheques/mangas", "kind": "manga", "watch": true, "series_count": 42, "volume_count": 318 }
 ```
 
-`kind` : `manga`, `comics` ou `webtoon` (sens de lecture par défaut). `root` : chemin absolu, séparateurs `/`, sans `/` final. `watch` : dossiers surveillés.
+`kind` : `manga`, `comics` ou `webtoon` (sens de lecture par défaut). `root` : chemin absolu, séparateurs `/`, sans `/` final ; vide pour un lecteur (seul l'administrateur voit les chemins du serveur). `watch` : dossiers surveillés.
 
 ### `GET /api/libraries`
 

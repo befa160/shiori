@@ -128,12 +128,21 @@ impl Archive for RarArchive {
         if entry.encrypted {
             return Err(ArchiveError::Encrypted);
         }
+        // Jamais plus que la taille déclarée en mémoire : en solid, les membres d'avant sont
+        // décodés aussi, le plafond est donc le plus gros d'entre eux.
+        let limit = match self.solid {
+            true => self.entries[..=index].iter().map(|e| e.size).max(),
+            false => Some(entry.size),
+        };
+        let options = self
+            .options()
+            .with_max_member_output_bytes(limit.unwrap_or(entry.size));
         let bytes = self
             .rar
-            .read_member_at_with_options(index, self.options())
+            .read_member_at_with_options(index, options)
             .map_err(|e| error(&e))?
             .ok_or(ArchiveError::NoSuchEntry(index))?;
-        // `rars` vérifie le CRC mais tolère un contenu plus long que déclaré.
+        // `rars` vérifie le CRC ; le plafond ne dit rien d'un contenu plus court.
         if bytes.len() as u64 != entry.size {
             return Err(ArchiveError::SizeMismatch);
         }
@@ -308,7 +317,11 @@ fn error(e: &rars::Error) -> ArchiveError {
     let message = e.to_string();
     match (e.kind(), e.root_cause()) {
         (_, rars::Error::TooShort) => ArchiveError::Truncated(message),
-        (_, rars::Error::TotalOutputLimitExceeded { .. }) => ArchiveError::SizeMismatch,
+        (
+            _,
+            rars::Error::TotalOutputLimitExceeded { .. }
+            | rars::Error::MemberOutputLimitExceeded { .. },
+        ) => ArchiveError::SizeMismatch,
         (ErrorKind::ChecksumMismatch, _) => ArchiveError::CrcMismatch,
         (ErrorKind::PasswordRequired | ErrorKind::BadPassword, _) => ArchiveError::Encrypted,
         (ErrorKind::UnsupportedFormat | ErrorKind::UnsupportedFeature, _) => {
