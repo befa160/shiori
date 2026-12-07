@@ -1,22 +1,11 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ApiError, pageImageUrl, request } from '@/api/client'
+import { pageImageUrl } from '@/api/client'
 import type { PageInfo } from '@/api/types'
-import i18n from '@/i18n'
-import { errorText } from '@/i18n/errors'
 import { cn } from '@/lib/utils'
 import { fittedWidth, pageUrl, stripUrl } from './controls'
+import { pageError } from './pageError'
 import type { Half } from './views'
-
-/** La cause d'un échec d'affichage, demandée au serveur (une balise <img> ne la donne pas). */
-async function pageError(pageId: string): Promise<string> {
-  try {
-    await request(`/pages/${encodeURIComponent(pageId)}/image`)
-    return i18n.t('reader.pageFailed')
-  } catch (error) {
-    return error instanceof ApiError ? errorText(error, i18n.t) : i18n.t('reader.pageFailed')
-  }
-}
 
 /** Une page à sa place (principe 4) : l'image, ou une erreur explicite de la même taille,
  * jamais une autre page. Un rendu redimensionné qui échoue est retenté en originale. `half` :
@@ -40,6 +29,8 @@ export function PageView({
 }) {
   const { t } = useTranslation()
   const [original, setOriginal] = useState(false)
+  // Une coupure passagère : la page est réaffichée une fois avant d'annoncer un échec.
+  const [retried, setRetried] = useState(false)
   const [error, setError] = useState<string | null>(page.status === 'broken' ? t('errors.page_broken') : null)
   // Une moitié se dimensionne comme une page deux fois moins large ; l'image entière fait le double.
   const shape = half && page.width ? { ...page, width: page.width / 2 } : page
@@ -77,12 +68,18 @@ export function PageView({
       setOriginal(true)
       return
     }
-    setError(await pageError(page.id))
+    const cause = await pageError(page.id)
+    if (cause === null && !retried) {
+      setRetried(true)
+      return
+    }
+    setError(cause ?? t('reader.pageFailed'))
   }
   if (half) {
     return (
       <div style={box} className={cn('overflow-hidden', capped ? 'max-h-dvh max-w-full' : 'shrink-0')}>
         <img
+          key={String(retried)}
           src={url}
           alt={label}
           draggable={false}
@@ -96,6 +93,7 @@ export function PageView({
   }
   return (
     <img
+      key={String(retried)}
       src={url}
       alt={label}
       style={box}

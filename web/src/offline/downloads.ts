@@ -11,6 +11,7 @@ import { type VolumeName, volumeLabel } from '@/browse/labels'
 import i18n from '@/i18n'
 import { errorText } from '@/i18n/errors'
 import { pageUrl } from '@/reader/controls'
+import { deviceUser } from './progress'
 
 /** Même nom que dans `public/sw.js`. */
 export const OFFLINE_CACHE = 'shiori-offline-v1'
@@ -30,6 +31,9 @@ export interface Download {
   volume?: VolumeName
   pages: number
   bytes: number
+  /** Compte qui l'a téléchargé : un autre compte de l'appareil ne le voit pas. Absent : téléchargé
+   * avant cette version, montré à tous. */
+  userId?: number
 }
 
 export type Request = Pick<Download, 'volumeId' | 'seriesId' | 'series' | 'label' | 'volume'>
@@ -116,20 +120,33 @@ export function useOfflineReady(): boolean {
   return useSyncExternalStore(onControllerChange, offlineReady)
 }
 
-/** Tomes téléchargés et file d'attente, suivis en direct. */
+/** Téléchargé par le compte connecté (ou avant que les téléchargements notent leur compte). */
+const mine = (d: Download) => d.userId === undefined || d.userId === deviceUser()
+
+// shortcut: seule la liste est filtrée ; hors ligne, le service worker sert quand même un tome d'un autre compte à qui connaît son adresse. Filtrer dans le service worker si l'appareil est partagé avec des comptes aux bibliothèques restreintes.
+let shown: { from: State; user: number | null; value: State } | null = null
+
+/** Tomes téléchargés du compte connecté et file d'attente, suivis en direct. */
 export function useOffline(): State {
   return useSyncExternalStore(
     (onChange) => {
       listeners.add(onChange)
       return () => listeners.delete(onChange)
     },
-    () => state,
+    () => {
+      // Même objet tant que rien ne change : `useSyncExternalStore` l'exige.
+      const user = deviceUser()
+      if (shown?.from !== state || shown.user !== user) {
+        shown = { from: state, user, value: { ...state, downloads: state.downloads.filter(mine) } }
+      }
+      return shown.value
+    },
   )
 }
 
 /** Ajoute des tomes à la file (ceux déjà téléchargés ou en attente sont ignorés). */
 export function enqueue(requests: Request[]) {
-  const known = new Set([...state.downloads, ...state.queue].map((d) => d.volumeId))
+  const known = new Set([...state.downloads.filter(mine), ...state.queue].map((d) => d.volumeId))
   const fresh = requests.filter((r) => !known.has(r.volumeId)).map((r) => ({ ...r, done: 0, total: 0 }))
   if (fresh.length === 0) return
   if (!offlineReady()) {
@@ -151,9 +168,12 @@ export function cancel(volumeId: string) {
   else update({ queue: state.queue.filter((j) => j.volumeId !== volumeId) })
 }
 
+/** Retire un tome des téléchargements du compte ; ses pages restent tant qu'un autre compte de
+ * l'appareil l'a aussi téléchargé (le cache est commun). */
 export async function remove(volumeId: string) {
-  await deleteVolume(volumeId)
-  update({ downloads: state.downloads.filter((d) => d.volumeId !== volumeId) })
+  const rest = state.downloads.filter((d) => !(d.volumeId === volumeId && mine(d)))
+  if (!rest.some((d) => d.volumeId === volumeId)) await deleteVolume(volumeId)
+  update({ downloads: rest })
 }
 
 async function run() {
@@ -164,7 +184,7 @@ async function run() {
     try {
       const { pages, bytes } = await download(job, running.signal)
       const { done: _done, total: _total, ...request } = job
-      update({ downloads: [...state.downloads, { ...request, pages, bytes }] })
+      update({ downloads: [...state.downloads, { ...request, pages, bytes, userId: deviceUser() ?? undefined }] })
     } catch (error) {
       await deleteVolume(job.volumeId)
       if (!running.signal.aborted) {
@@ -246,5 +266,6 @@ export function resetForTests() {
   running?.abort()
   running = null
   state = { downloads: readIndex(), queue: [] }
+  shown = null
   listeners.clear()
 }

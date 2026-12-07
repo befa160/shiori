@@ -17,6 +17,32 @@ describe('progression lue hors ligne', () => {
     expect([0, 401, 502, 503, 504].map((s) => retryable(new ApiError(s, 'x', 'x')))).toEqual([true, true, true, true, true])
     expect([400, 404, 500].map((s) => retryable(new ApiError(s, 'x', 'x')))).toEqual([false, false, false])
     expect(retryable(new TypeError('Failed to fetch'))).toBe(true)
+    // Mot de passe provisoire : la file attend qu'il soit changé.
+    expect(retryable(new ApiError(403, 'password_change_required', 'x'))).toBe(true)
+    expect(retryable(new ApiError(403, 'forbidden', 'x'))).toBe(false)
+  })
+
+  it('un envoi à la fois, et une page lue pendant l’envoi reste en file', async () => {
+    queueProgress('a', 'p1')
+    let release = () => {}
+    const fetch = vi.fn(
+      () =>
+        new Promise<Response>((resolve) => {
+          release = () => resolve(json({}))
+        }),
+    )
+    vi.stubGlobal('fetch', fetch)
+    const first = flushProgress()
+    const second = flushProgress()
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1))
+    // Page suivante lue pendant que p1 part : elle ne doit pas être effacée avec lui.
+    queueProgress('a', 'p2')
+    release()
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2))
+    expect(JSON.parse((fetch.mock.calls[1] as unknown as [string, RequestInit])[1].body as string).page_id).toBe('p2')
+    release()
+    await Promise.all([first, second])
+    expect(pendingPage('a')).toBeUndefined()
   })
 
   it('garde la dernière page par tome, l’envoie, s’arrête à la première coupure', async () => {
