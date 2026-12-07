@@ -52,6 +52,9 @@ const MAX_PAUSE: Duration = Duration::from_secs(15 * 60);
 /// Pause la plus longue du compteur par nom toutes adresses confondues : quelqu'un qui se trompe
 /// exprès sur votre nom ne vous fait pas attendre plus d'une minute.
 const MAX_PAUSE_ANYWHERE: Duration = Duration::from_secs(60);
+/// Un compteur sans échec depuis ce délai repart de zéro : quelques fautes de frappe par mois
+/// ne finissent pas par bloquer une adresse partagée (la pause la plus longue est bien plus courte).
+const FORGET: Duration = Duration::from_secs(3600);
 /// Durée d'un défi de connexion (mot de passe juste, code attendu).
 const CHALLENGE: Duration = Duration::from_secs(5 * 60);
 
@@ -165,16 +168,22 @@ impl Guard {
     }
 
     pub(super) fn failed(&self, limits: &[Limit]) {
+        self.failed_at(limits, Instant::now());
+    }
+
+    fn failed_at(&self, limits: &[Limit], now: Instant) {
         let mut failures = self.failures.lock().unwrap_or_else(PoisonError::into_inner);
         // Des noms inventés par milliers ne doivent pas faire grossir la table sans fin.
         if failures.len() > 10_000 {
             failures.retain(|_, (_, last)| last.elapsed() < MAX_PAUSE);
         }
         for limit in limits {
-            let entry = failures
-                .entry(limit.key.clone())
-                .or_insert((0, Instant::now()));
-            *entry = (entry.0.saturating_add(1), Instant::now());
+            let entry = failures.entry(limit.key.clone()).or_insert((0, now));
+            let count = match now.saturating_duration_since(entry.1) > FORGET {
+                true => 1,
+                false => entry.0.saturating_add(1),
+            };
+            *entry = (count, now);
         }
     }
 
@@ -207,36 +216,37 @@ impl Guard {
     }
 }
 
-/// Adresse du client : celle de la connexion, ou, si elle vient d'un reverse proxy, la dernière
-/// de `X-Forwarded-For`, ajoutée par ce proxy. Proxy : l'un de `trusted` s'il y en a, sinon
-/// toute adresse locale ou privée (un client du réseau local peut alors s'inventer une adresse).
+/// Adresse du client : celle de la connexion ou, si elle vient d'un reverse proxy, celle que ce
+/// proxy a ajoutée à la fin de `X-Forwarded-For`, en remontant la liste tant que l'adresse lue
+/// est encore celle d'un proxy (Cloudflare Tunnel puis Nginx Proxy Manager, par exemple). Proxy :
+/// l'un de `trusted` s'il y en a, sinon toute adresse locale ou privée (un client du réseau local
+/// peut alors s'inventer une adresse).
 pub(super) fn client_address(
     peer: Option<SocketAddr>,
     headers: &HeaderMap,
     trusted: &[IpAddr],
 ) -> String {
-    let peer = peer.map(|p| p.ip());
-    let local = |ip: IpAddr| match (trusted.is_empty(), ip) {
+    let proxy = |ip: IpAddr| match (trusted.is_empty(), ip) {
         (false, ip) => trusted.contains(&ip.to_canonical()),
         (true, IpAddr::V4(v4)) => v4.is_loopback() || v4.is_private(),
         (true, IpAddr::V6(v6)) => v6.is_loopback() || v6.is_unique_local(),
     };
-    let forwarded = || {
-        headers
-            .get("x-forwarded-for")?
-            .to_str()
-            .ok()?
-            .rsplit(',')
-            .next()?
-            .trim()
-            .parse::<IpAddr>()
-            .ok()
+    let mut hops = headers
+        .get("x-forwarded-for")
+        .and_then(|v| v.to_str().ok())
+        .into_iter()
+        .flat_map(|v| v.rsplit(','))
+        .map(|hop| hop.trim().parse::<IpAddr>().ok());
+    let Some(mut ip) = peer.map(|p| p.ip()) else {
+        return "inconnue".into();
     };
-    match peer {
-        Some(ip) if local(ip) => forwarded().unwrap_or(ip).to_string(),
-        Some(ip) => ip.to_string(),
-        None => "inconnue".into(),
+    // Une adresse illisible arrête la remontée : on garde le dernier proxy.
+    while proxy(ip)
+        && let Some(Some(next)) = hops.next()
+    {
+        ip = next;
     }
+    ip.to_string()
 }
 
 /// Jeton présenté : `Authorization: Bearer`, sinon le cookie. Le booléen dit s'il vient du cookie.
