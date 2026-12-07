@@ -409,6 +409,30 @@ fn wikipedia_fetch_keeps_both_languages_and_no_title() {
 }
 
 #[test]
+fn wikipedia_fetch_prefers_the_synopsis_to_the_introduction() {
+    // Article complet (`exsectionformat=wiki`) : la section synopsis, sous-sections comprises,
+    // jusqu'au titre de niveau 2 suivant ; sans elle, l'introduction.
+    let fr = r#"{"query":{"pages":[{"title":"Ascension (manga)","extract":"Ascension est un manga de Shin'ichi Sakamoto.\n\n\n== Synopsis ==\nMori entre au lycée.\n\n=== Le K2 ===\nIl part en Himalaya.\n\n\n== Personnages ==\nMori.","langlinks":[{"lang":"en","title":"The Climber"}]}]}}"#;
+    let en = r#"{"query":{"pages":[{"title":"The Climber","extract":"The Climber is a manga.\n\n== Media ==\nVolumes."}]}}"#;
+    let server = mock(vec![(200, "", fr.into()), (200, "", en.into())]);
+    let data = Wikipedia::new(&server.url)
+        .fetch("fr:Ascension (manga)")
+        .unwrap();
+    assert_eq!(
+        data.summaries,
+        [
+            text(Some("fr"), "Mori entre au lycée.\n\nIl part en Himalaya."),
+            text(Some("en"), "The Climber is a manga.")
+        ]
+    );
+    let requests = server.requests.lock().unwrap();
+    for request in requests.iter() {
+        assert!(request.contains("exsectionformat=wiki"), "{request}");
+        assert!(!request.contains("exintro"), "{request}");
+    }
+}
+
+#[test]
 fn wikipedia_reports_unknown_articles_and_waits_on_maxlag() {
     // Identifiant d'une autre langue (ou d'un autre hôte) : rien ne part.
     let wiki = Wikipedia::new("http://127.0.0.1:1");
