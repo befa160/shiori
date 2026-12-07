@@ -4,4 +4,6 @@
 ignore = [
   # paste n'est plus maintenu (aucune faille) ; vient de rav1e (encodeur AVIF).
   { id = "RUSTSEC-2024-0436", reason = "non maintenu, sans faille ; dépendance de rav1e" },
+  # chrono n'est plus maintenu (aucune faille) ; vient de rars (CBR). À lever quand rars en change.
+  { id = "RUSTSEC-2026-0543", reason = "non maintenu, sans faille ; dépendance de rars" },
 ]
