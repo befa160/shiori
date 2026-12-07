@@ -56,6 +56,39 @@ fn the_client_address_trusts_a_forwarded_header_only_from_a_local_proxy() {
 }
 
 #[test]
+fn the_client_address_skips_every_proxy_of_a_chain() {
+    // Client, puis Cloudflare Tunnel (172.18.0.3), ajouté par Nginx Proxy Manager (172.18.0.2).
+    let chain = headers(&[("x-forwarded-for", "6.6.6.6, 203.0.113.7, 172.18.0.3")]);
+    let npm: SocketAddr = "172.18.0.2:5000".parse().unwrap();
+    assert_eq!(client_address(Some(npm), &chain, &[]), "203.0.113.7");
+    // Proxies donnés : chacun doit l'être, un inconnu arrête la remontée.
+    let both: [IpAddr; 2] = ["172.18.0.2".parse().unwrap(), "172.18.0.3".parse().unwrap()];
+    assert_eq!(client_address(Some(npm), &chain, &both), "203.0.113.7");
+    assert_eq!(client_address(Some(npm), &chain, &both[..1]), "172.18.0.3");
+    // Client du réseau local derrière le proxy : toute la liste est locale, on garde la première.
+    let lan = headers(&[("x-forwarded-for", "192.168.1.50")]);
+    assert_eq!(client_address(Some(npm), &lan, &[]), "192.168.1.50");
+    // Une adresse illisible au milieu : le dernier proxy lu.
+    let junk = headers(&[("x-forwarded-for", "203.0.113.7, n'importe quoi, 172.18.0.3")]);
+    assert_eq!(client_address(Some(npm), &junk, &[]), "172.18.0.3");
+}
+
+#[test]
+fn an_address_counter_forgets_failures_older_than_an_hour() {
+    let guard = Guard::new();
+    let address = address_limit("203.0.113.7");
+    let start = Instant::now();
+    for _ in 0..30 {
+        guard.failed_at(&address, start);
+    }
+    assert!(guard.paused(&address).is_some());
+    // Une heure sans échec : la faute de frappe suivante compte pour une, sans pause.
+    guard.failed_at(&address, start + FORGET + Duration::from_secs(1));
+    let failures = guard.failures.lock().unwrap();
+    assert_eq!(failures["adresse:203.0.113.7"].0, 1);
+}
+
+#[test]
 fn the_token_comes_from_bearer_first_then_from_the_cookie() {
     let both = headers(&[
         ("authorization", "Bearer shiori_s_app"),
