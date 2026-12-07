@@ -149,6 +149,7 @@ Auteur ou compteur        text-sm text-muted-foreground line-clamp-1
 
 - Toute la carte est **un seul lien** (couverture + titre) ; la place de l'image est réservée par `aspect-[2/3]`, aucun saut au chargement.
 - Image : miniature JPEG du serveur, `srcset` sur les largeurs fixes 160 / 320 / 480 et `sizes` d'après la grille, `loading="lazy"` sauf les cartes visibles au premier écran, `decoding="async"`, `alt=""` (le titre du lien suffit, pas de doublon pour les lecteurs d'écran).
+- Double couverture (page chargée plus large que haute) : `object-left` en bibliothèque manga, `object-right` en BD, centrée en webtoon ou pour une couverture de source ; `srcset` 320 / 640 / 1080 et `sizes` doublé, seule une moitié de l'image étant visible.
 - Survol (bureau, `@media (hover: hover)`) : zoom de l'image `scale-[1.03]` dans le cadre (`overflow-hidden`), liseré `ring-1 ring-white/15`, bouton rond « Lire » ambre en bas à droite de la couverture. Transition 200 ms.
 - Toucher : `active:` assombrit légèrement (`active:brightness-90`) ; le bouton « Lire » n'est pas nécessaire au toucher, la carte ouvre la série et l'action principale y est.
 - Clavier : `focus-visible` sur la carte montre le même liseré que le survol, et le bouton « Lire » devient atteignable par Tab.

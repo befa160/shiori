@@ -61,6 +61,7 @@ function CollectionCard({ collection, all, eager }: { collection: Collection; al
       title={collection.name}
       subtitle={t('counts.series', { count: collection.series_ids.length })}
       coverPageId={first?.cover_page_id ?? null}
+      libraryId={first?.library_id}
       coverImageId={first?.cover_image_id}
       progress={null}
       eager={eager}

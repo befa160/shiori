@@ -53,4 +53,6 @@ Shiori compare le **nombre officiel de tomes** d'une série aux tomes que vous a
 
 La couverture d'une série est la première page de son premier tome, ou celle que vous choisissez : n'importe quelle page, ou la couverture d'une source (gardée par le serveur). Sans couverture, Shiori en dessine une avec le titre et l'auteur.
 
+Une page plus large que haute (jaquette scannée dépliée : dos, tranche et face avant) ne montre que sa **face avant** : à gauche dans une bibliothèque Manga (reliure à droite), à droite dans une bibliothèque BD ; un webtoon reste centré. Le fichier n'est pas modifié, seul l'affichage est recadré.
+
 Un tome a aussi sa couverture : sa première page, ou celle choisie dans le lecteur (panneau **Affichage**, « Utiliser comme couverture du tome »). Le menu d'un tome (**⋮** sur sa couverture, page série) propose **Modifier** à l'administrateur : son titre, et « Rétablir » pour rendre le titre ou la couverture aux fichiers. Le numéro vient du nom du fichier : renommer le fichier le change au prochain scan.

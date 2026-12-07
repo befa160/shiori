@@ -3,6 +3,7 @@ import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { type Width, coverImageUrl, pageImageUrl } from '@/api/client'
+import { useLibraries } from '@/api/queries'
 import type { ContinueItem, NewVolume, SeriesSummary } from '@/api/types'
 import { volumeLabel } from '@/browse/labels'
 import { cn } from '@/lib/utils'
@@ -15,6 +16,9 @@ import { SeriesReadMenu } from '@/browse/SeriesReadMenu'
 const THUMBS = [160, 320, 480] as const
 // Largeur affichée : la moitié de l'écran sur mobile (deux colonnes), 12 rem au plus ailleurs.
 const SIZES = '(min-width: 640px) 12rem, 45vw'
+// Double couverture : seule une moitié se voit, il faut deux fois plus de pixels.
+const WIDE_THUMBS = [320, 640, 1080] as const
+const WIDE_SIZES = '(min-width: 640px) 24rem, 90vw'
 
 /** Couverture générée : dégradé sombre (16 % de luminosité au plus, contraste vérifié), titre
  * et auteur dessous. Comme une vraie couverture, elle reste sombre dans tous les thèmes. */
@@ -33,34 +37,45 @@ export function FallbackCover({ title, author }: { title: string; author?: strin
 }
 
 /** Miniature JPEG du serveur : couverture d'une source (`imageId`) si elle a été choisie, sinon
- * la page ; couverture de repli si rien n'existe ou ne se charge. */
+ * la page ; couverture de repli si rien n'existe ou ne se charge. Une page plus large que haute
+ * (jaquette dépliée : dos, tranche, face avant) ne montre que sa face avant, à gauche en manga
+ * (reliure à droite), à droite en BD ; un webtoon reste centré. */
 export function Cover({
   pageId,
   imageId = null,
+  libraryId,
   title,
   author,
   eager,
 }: {
   pageId: string | null
   imageId?: string | null
+  /** Bibliothèque de la série : son type dit de quel côté est la face avant. */
+  libraryId?: number
   title: string
   author?: string
   eager: boolean
 }) {
   const [failed, setFailed] = useState(false)
+  const [wide, setWide] = useState(false)
+  const kind = useLibraries().data?.find((l) => l.id === libraryId)?.kind
+  // shortcut: côté d'après le type de la bibliothèque, pas le sens de lecture imposé par une série ; l'exposer dans les listes si une série le contredit.
+  const side = imageId === null && wide ? (kind === 'manga' ? 'object-left' : kind === 'comics' ? 'object-right' : null) : null
   if ((pageId === null && imageId === null) || failed) return <FallbackCover title={title} author={author} />
   const url = (width: Width) =>
     imageId !== null ? coverImageUrl(imageId, { width, format: 'jpeg' }) : pageImageUrl(pageId as string, { width, format: 'jpeg' })
   return (
     <img
       src={url(320)}
-      srcSet={THUMBS.map((width) => `${url(width)} ${width}w`).join(', ')}
-      sizes={SIZES}
+      srcSet={(side ? WIDE_THUMBS : THUMBS).map((width) => `${url(width)} ${width}w`).join(', ')}
+      sizes={side ? WIDE_SIZES : SIZES}
       alt=""
       loading={eager ? 'eager' : 'lazy'}
       decoding="async"
+      onLoad={(e) => setWide(e.currentTarget.naturalWidth > e.currentTarget.naturalHeight)}
       onError={() => setFailed(true)}
-      className="size-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.03]"
+      data-side={side ?? undefined}
+      className={cn('size-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.03]', side)}
     />
   )
 }
@@ -72,6 +87,8 @@ export interface CoverCardProps {
   /** Sous le titre de la couverture de repli. */
   author?: string
   coverPageId: string | null
+  /** Bibliothèque de la série, pour cadrer une double couverture sur sa face avant. */
+  libraryId?: number
   /** Couverture d'une source choisie : l'emporte sur la page. */
   coverImageId?: string | null
   /** Barre ambre en bas de la couverture, de 0 à 1 ; absente si `null`. */
@@ -88,7 +105,7 @@ export interface CoverCardProps {
   eager?: boolean
 }
 
-export function CoverCard({ to, title, subtitle, author, coverPageId, coverImageId, progress, progressLabel, badges = [], actions, quickRead, eager = false }: CoverCardProps) {
+export function CoverCard({ to, title, subtitle, author, coverPageId, libraryId, coverImageId, progress, progressLabel, badges = [], actions, quickRead, eager = false }: CoverCardProps) {
   return (
     <div className="group relative">
       {/* Texte d'abord dans le DOM (le lecteur d'écran annonce le titre en premier), couverture
@@ -102,7 +119,7 @@ export function CoverCard({ to, title, subtitle, author, coverPageId, coverImage
         </div>
         <div className="relative aspect-[2/3] overflow-hidden rounded-md bg-card ring-1 ring-transparent transition-shadow group-hover:ring-foreground/15">
           {/* `key` : une autre couverture repart sans l'échec de la précédente. */}
-          <Cover key={coverImageId ?? coverPageId} pageId={coverPageId} imageId={coverImageId} title={title} author={author} eager={eager} />
+          <Cover key={coverImageId ?? coverPageId} pageId={coverPageId} imageId={coverImageId} libraryId={libraryId} title={title} author={author} eager={eager} />
           {badges.length > 0 && (
             // Tronquées avant le menu d'actions (en haut à droite) sur une carte étroite.
             <div className="absolute top-2 left-2 flex max-w-[calc(100%-3.5rem)] flex-col items-start gap-1">
@@ -197,6 +214,7 @@ export function SeriesCard({ series, eager }: { series: SeriesSummary; eager?: b
       subtitle={authors || t('counts.volumes', { count: series.volume_count })}
       author={authors}
       coverPageId={series.cover_page_id}
+      libraryId={series.library_id}
       coverImageId={series.cover_image_id}
       // Avancement en pages : un webtoon d'un seul tome, commencé, a aussi sa barre.
       progress={series.reading_status === 'in_progress' ? series.pages_read / Math.max(series.page_count, 1) : null}
@@ -224,6 +242,7 @@ export function NewCard({ item, eager }: { item: NewVolume; eager?: boolean }) {
       title={item.series_name}
       subtitle={volumeLabel(volume, t, i18n.language)}
       coverPageId={volume.cover_page_id}
+      libraryId={item.library_id}
       progress={null}
       badges={[{ text: t('home.newBadge') }]}
       eager={eager}
@@ -242,6 +261,7 @@ export function ContinueCard({ item, eager }: { item: ContinueItem; eager?: bool
       title={item.series_name}
       subtitle={progress ? `${label} · ${t('home.pageOf', { current: progress.ordinal + 1, total: progress.page_count })}` : label}
       coverPageId={volume.cover_page_id}
+      libraryId={item.library_id}
       progress={progress ? (progress.ordinal + 1) / progress.page_count : null}
       progressLabel={t('volume.progress', { label })}
       badges={progress ? undefined : [{ text: t('home.next') }]}
