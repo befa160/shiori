@@ -101,6 +101,7 @@ function SeriesHeader({ series }: { series: SeriesDetail }) {
           key={series.metadata.cover_image_id ?? cover}
           pageId={cover}
           imageId={series.metadata.cover_image_id}
+          libraryId={series.library_id}
           title={series.name}
           author={authors}
           eager
@@ -315,6 +316,7 @@ function VolumeCard({ volume, series, eager }: { volume: SeriesVolume; series: S
         reading ? t('home.pageOf', { current: p.ordinal + 1, total: p.page_count }) : t('counts.pages', { count: volume.page_count })
       }
       coverPageId={volume.cover_page_id}
+      libraryId={series.library_id}
       progress={reading ? (p.ordinal + 1) / p.page_count : null}
       progressLabel={t('volume.progress', { label })}
       badges={badges}
