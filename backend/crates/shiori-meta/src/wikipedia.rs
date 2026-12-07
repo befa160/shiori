@@ -1,7 +1,8 @@
 //! Wikipédia (lot 10.2b) : API Action publique (`/w/api.php`), sans clé. Source de repli : elle
-//! n'apporte que le résumé (introduction de l'article, en texte brut) et le lien, jamais titres,
-//! genres ni tags. L'article se cherche sur le Wikipédia de la langue de l'interface ; la fiche
-//! liée garde aussi l'introduction de l'autre langue, trouvée par les liens interlangues.
+//! n'apporte que le résumé (section synopsis de l'article, sinon son introduction, en texte
+//! brut) et le lien, jamais titres, genres ni tags. L'article se cherche sur le Wikipédia de la
+//! langue de l'interface ; la fiche liée garde aussi le résumé de l'autre langue, trouvée par
+//! les liens interlangues.
 //!
 //! Conditions (relues le 2026-11-20, `API:Etiquette` et politique User-Agent de Wikimedia) :
 //! agent informatif avec un contact, sinon blocage possible (403) ; le contact est l'adresse du
@@ -128,8 +129,61 @@ fn bare(title: &str) -> &str {
     }
 }
 
+/// Titres (en minuscules) des sections qui racontent l'histoire, préférées à l'introduction qui
+/// présente surtout l'œuvre (auteur, éditeur, dates).
+const SYNOPSIS: [&str; 10] = [
+    "synopsis",
+    "résumé",
+    "histoire",
+    "intrigue",
+    "scénario",
+    "trame",
+    "plot",
+    "plot summary",
+    "premise",
+    "story",
+];
+
+/// Titre d'une ligne `== Titre ==` (niveau 2 seulement), d'après `exsectionformat=wiki`.
+fn level2(line: &str) -> Option<&str> {
+    let inner = line.trim().strip_prefix("== ")?.strip_suffix(" ==")?;
+    (!inner.starts_with('=')).then_some(inner.trim())
+}
+
+/// Texte d'un article complet : sa section synopsis (sous-sections comprises, sans leurs titres),
+/// sinon l'introduction, tout ce qui précède le premier titre.
+fn synopsis(article: &str) -> String {
+    let intro: Vec<&str> = article
+        .lines()
+        .take_while(|l| level2(l).is_none())
+        .collect();
+    let mut rest = article
+        .lines()
+        .skip_while(|l| level2(l).is_none_or(|t| !SYNOPSIS.contains(&t.to_lowercase().as_str())));
+    let section: Vec<&str> = match rest.next() {
+        Some(_) => rest
+            .take_while(|l| level2(l).is_none())
+            .filter(|l| !(l.starts_with('=') && l.trim_end().ends_with('=')))
+            .collect(),
+        None => Vec::new(),
+    };
+    let tidy = |lines: Vec<&str>| {
+        lines
+            .split(|l| l.trim().is_empty())
+            .filter(|p| !p.is_empty())
+            .map(|p| p.join("\n"))
+            .collect::<Vec<_>>()
+            .join("\n\n")
+    };
+    match tidy(section) {
+        found if !found.is_empty() => found,
+        _ => tidy(intro),
+    }
+}
+
 fn summary(page: &Page, lang: &str) -> Option<Text> {
-    let text = page.extract.as_deref()?.trim();
+    let text = synopsis(page.extract.as_deref()?);
+    let text = text.trim();
     (!text.is_empty()).then(|| Text {
         lang: Some(lang.to_owned()),
         text: text.to_owned(),
@@ -194,7 +248,8 @@ impl Source for Wikipedia {
     }
 
     /// L'article `lang:Titre` et, s'il en a un, son équivalent dans l'autre langue : les deux
-    /// introductions avec leur langue, les deux liens. Sans titres : Wikipédia ne nomme pas la série.
+    /// synopsis (ou introductions, faute de section synopsis) avec leur langue, les deux liens.
+    /// Sans titres : Wikipédia ne nomme pas la série.
     fn fetch(&self, id: &str) -> Result<WebMetadata, FetchError> {
         let (lang, title) = split_id(id).ok_or(FetchError::NotFound)?;
         let other = LANGS.into_iter().find(|l| *l != lang).unwrap_or("en");
@@ -205,8 +260,8 @@ impl Source for Wikipedia {
                     ("titles", title),
                     ("redirects", "1"),
                     ("prop", "extracts|langlinks|info"),
-                    ("exintro", "1"),
                     ("explaintext", "1"),
+                    ("exsectionformat", "wiki"),
                     ("lllang", other),
                     ("inprop", "url"),
                 ],
@@ -225,8 +280,8 @@ impl Source for Wikipedia {
             let params = [
                 ("titles", link.title.as_str()),
                 ("prop", "extracts|info"),
-                ("exintro", "1"),
                 ("explaintext", "1"),
+                ("exsectionformat", "wiki"),
                 ("inprop", "url"),
             ];
             if let Some(page) = self.query(other, &params)?.into_iter().find(|p| !p.missing) {
