@@ -388,7 +388,8 @@ function ViewDisplay({
   direction: Direction
 }) {
   if (current.kind === 'half') {
-    return <PageView page={current.page} total={total} view={view} half={current.half} zoomed={zoomed} />
+    // `key` : une autre page repart sans l'échec (ni l'originale) de la précédente.
+    return <PageView key={current.page.id} page={current.page} total={total} view={view} half={current.half} zoomed={zoomed} />
   }
   const size = viewSize(current, view)
   // Deux pages côte à côte, la première du côté où l'on commence à lire.

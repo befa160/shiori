@@ -67,14 +67,17 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T | 
   } catch {
     throw new ApiError(0, 'network', 'serveur injoignable')
   }
-  if (!response.ok) {
-    const body = await response.json().catch(() => null)
-    const code = typeof body?.code === 'string' ? body.code : 'http_error'
-    const message = typeof body?.message === 'string' ? body.message : `erreur HTTP ${response.status}`
-    throw new ApiError(response.status, code, message)
-  }
+  if (!response.ok) throw await responseError(response)
   const text = await response.text()
   return text ? (JSON.parse(text) as T) : null
+}
+
+/** Erreur typée d'une réponse en échec, d'après son corps JSON (`code`, `message`). */
+export async function responseError(response: Response): Promise<ApiError> {
+  const body = await response.json().catch(() => null)
+  const code = typeof body?.code === 'string' ? body.code : 'http_error'
+  const message = typeof body?.message === 'string' ? body.message : `erreur HTTP ${response.status}`
+  return new ApiError(response.status, code, message)
 }
 
 /** Comme `request`, pour les routes qui ne répondent jamais 204. */

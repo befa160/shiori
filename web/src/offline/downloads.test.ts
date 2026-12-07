@@ -132,6 +132,27 @@ describe('tomes téléchargés', () => {
     expect(result.current.downloads).toEqual([])
   })
 
+  it('un compte ne voit que ses tomes ; les pages communes restent tant qu’un compte les garde', async () => {
+    serve()
+    localStorage.setItem('shiori.user', '1')
+    const result = state()
+    act(() => enqueue([request('a')]))
+    await waitFor(() => expect(result.current.downloads).toHaveLength(1))
+    // Un autre compte sur la tablette : la liste est vide, et il peut télécharger le même tome.
+    localStorage.setItem('shiori.user', '2')
+    const other = state()
+    expect(other.current.downloads).toEqual([])
+    act(() => enqueue([request('a')]))
+    await waitFor(() => expect(other.current.downloads).toHaveLength(1))
+    // Il le retire : les pages restent pour le compte 1.
+    await act(() => remove('a'))
+    expect(kept(OFFLINE_CACHE)).toContain('/api/volumes/a/pages')
+    localStorage.setItem('shiori.user', '1')
+    expect(state().current.downloads).toEqual([{ ...request('a'), pages: 2, bytes: 8, userId: 1 }])
+    await act(() => remove('a'))
+    expect(kept(OFFLINE_CACHE)).not.toContain('/api/volumes/a/pages')
+  })
+
   it('une liste illisible ou un stockage refusé ne casse rien', async () => {
     localStorage.setItem('shiori.downloads', '{pas du json')
     resetForTests()

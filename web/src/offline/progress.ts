@@ -25,6 +25,12 @@ function set(key: string, value: string | null) {
   }
 }
 
+/** Compte connecté sur cet appareil (le dernier, sans réseau) ; `null` après une déconnexion. */
+export function deviceUser(): number | null {
+  const user = get(USER)
+  return user === null ? null : Number(user)
+}
+
 /** Sans compte connu (première ouverture hors ligne de cette version, ou après une déconnexion) :
  * la file sans propriétaire, qui revient au prochain compte connecté. */
 function key(): string {
@@ -78,14 +84,31 @@ export function pendingPage(volumeId: string): string | undefined {
   return value === undefined ? undefined : entry(value).page
 }
 
-/** Coupure passagère, à réessayer plus tard : réseau absent, session expirée (401), proxy ou
- * serveur injoignable (502 et plus). Le reste est une vraie réponse du serveur. */
+/** Coupure passagère, à réessayer plus tard : réseau absent, session expirée (401), mot de passe
+ * provisoire à changer d'abord, proxy ou serveur injoignable (502 et plus). Le reste est une vraie
+ * réponse du serveur. */
 export function retryable(error: unknown) {
-  return !(error instanceof ApiError) || error.status === 0 || error.status === 401 || error.status >= 502
+  return (
+    !(error instanceof ApiError) ||
+    error.status === 0 ||
+    error.status === 401 ||
+    error.code === 'password_change_required' ||
+    error.status >= 502
+  )
 }
 
-/** Envoie ce qui attend ; s'arrête à la première coupure, abandonne ce que le serveur refuse. */
-export async function flushProgress() {
+let flushing: Promise<void> = Promise.resolve()
+
+/** Envoie ce qui attend ; s'arrête à la première coupure, abandonne ce que le serveur refuse. Les
+ * envois passent l'un après l'autre, chacun relisant la file : jamais la même page deux fois en
+ * parallèle, et une page mise en file pendant un envoi part au suivant. */
+export function flushProgress(): Promise<void> {
+  const next = flushing.then(flush)
+  flushing = next.catch(() => undefined)
+  return next
+}
+
+async function flush() {
   for (const [volumeId, value] of Object.entries(read())) {
     const { page, at } = entry(value)
     try {
@@ -94,7 +117,8 @@ export async function flushProgress() {
     } catch (error) {
       if (retryable(error)) return
     }
-    const { [volumeId]: _sent, ...rest } = read()
-    write(rest)
+    // Une page lue pendant l'envoi a pris sa place : elle reste pour le prochain envoi.
+    const { [volumeId]: now, ...rest } = read()
+    if (now === undefined || entry(now).page === page) write(rest)
   }
 }
