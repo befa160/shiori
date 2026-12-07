@@ -38,6 +38,8 @@ Shiori reads the **number** from the file name. It recognizes, case-insensitivel
 
 Anything in square brackets or parentheses is ignored (`[Team]`, `(2019)`, `(Digital)`), and a lone year is never taken for a number. Within a series, the order is: volumes, then chapters outside volumes, then specials, then files without a recognized number, each by number then by name.
 
+The series name comes from the file (what comes before the number), otherwise from the folder. In the folder name, a range (`Akira 01-06`, `Akira T01-06`) is removed, but a single number at the end is part of the title (`Golgo 13`, `Mob Psycho 100`).
+
 Files placed directly at the root of the library are grouped by series name; they join the series folder of the same name if there is one.
 
 ## Formats

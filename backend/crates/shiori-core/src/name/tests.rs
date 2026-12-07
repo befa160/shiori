@@ -85,6 +85,18 @@ const CASES: &[Case] = &[
         None,
     ),
     ("  Spaced  /Tome 2.cbz", "Spaced", Volume, Some(2.0), None),
+    // Un nombre nu au bout du dossier fait partie du titre ; une plage ou un marqueur non.
+    ("Golgo 13/Tome 01.cbz", "Golgo 13", Volume, Some(1.0), None),
+    (
+        "Mob Psycho 100/Vol. 3.cbz",
+        "Mob Psycho 100",
+        Volume,
+        Some(3.0),
+        None,
+    ),
+    ("Kaiju No. 8/T02.cbz", "Kaiju No 8", Volume, Some(2.0), None),
+    ("Akira 01-06/Tome 2.cbz", "Akira", Volume, Some(2.0), None),
+    ("Akira T01-06/Tome 2.cbz", "Akira", Volume, Some(2.0), None),
     // Noms réels d'une bibliothèque de téléchargements : dossiers bruités, série tirée du fichier.
     (
         "Vinland.Saga.INTEGRALE.Yukimura.FR.[CBZ]-thor1295\\Vinland.Saga.T05.Yukimura.FR.[CBZ]-thor1295.cbz",
@@ -608,7 +620,7 @@ fn parser_version_is_frozen() {
         .map(|(path, ..)| format!("{:?}", parse(path)))
         .collect();
     let digest = blake3::hash(snapshot.join("\n").as_bytes()).to_hex();
-    assert_eq!((PARSER_VERSION, &digest[..16]), (1, "da4a7c7560e2df5a"));
+    assert_eq!((PARSER_VERSION, &digest[..16]), (2, "5e72de5352d51ee7"));
 }
 
 #[test]

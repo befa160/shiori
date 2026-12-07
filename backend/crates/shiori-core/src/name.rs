@@ -16,7 +16,7 @@ use crate::order::compare_entry_names;
 
 /// Version des règles d'analyse : la changer relance l'analyse des emplacements au scan
 /// suivant, sans rehash. Toute modification des résultats de [`parse`] doit l'incrémenter.
-pub const PARSER_VERSION: u32 = 1;
+pub const PARSER_VERSION: u32 = 2;
 
 /// Type d'un fichier dans sa série. L'ordre des variantes est l'ordre d'affichage.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -90,6 +90,8 @@ struct Found<'a> {
     number: Option<f64>,
     number_end: Option<f64>,
     prefix: &'a str,
+    /// Nombre nu, sans marqueur (`Golgo 13`, `Akira 01`).
+    bare: bool,
 }
 
 fn find(name: &str) -> Option<Found<'_>> {
@@ -109,6 +111,7 @@ fn find(name: &str) -> Option<Found<'_>> {
             number,
             number_end,
             prefix: name[..start].trim_matches(SEPARATORS),
+            bare: *bare,
         })
     })
 }
@@ -135,12 +138,18 @@ pub fn parse(relative_path: &str) -> ParsedName {
 
 /// Nom affiché : ce qui précède le numéro dans le nom du fichier (les dossiers de
 /// téléchargement sont pleins de bruit : `Birdmen (01-16) (Tanabe) [Digital-2100]`) ; à
-/// défaut le dossier nettoyé, sans sa plage de tomes ; à défaut le nom du fichier.
+/// défaut le dossier nettoyé, sans sa plage de tomes ; à défaut le nom du fichier. Un nombre nu
+/// seul en fin de dossier fait partie du titre (`Golgo 13`, `Mob Psycho 100`) : seuls un marqueur
+/// (`T01-10`) ou une plage (`01-16`) sont retirés.
 fn display_series(prefix: &str, folder: Option<&str>, name: &str) -> String {
     let folder_title = folder.map(|f| {
         let cleaned = clean(f);
         match find(&cleaned) {
-            Some(found) if !found.prefix.is_empty() => found.prefix.to_owned(),
+            Some(found)
+                if !found.prefix.is_empty() && !(found.bare && found.number_end.is_none()) =>
+            {
+                found.prefix.to_owned()
+            }
             _ => cleaned,
         }
     });
