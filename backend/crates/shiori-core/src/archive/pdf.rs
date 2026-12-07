@@ -54,6 +54,10 @@ pub struct PdfArchive {
     sources: Vec<Source>,
     issues: Vec<Issue>,
     metadata: Option<LocalMetadata>,
+    /// PDF chargé à la première page à décoder, gardé pour les suivantes (le serveur garde
+    /// l'archive ouverte entre deux pages).
+    // shortcut: un PDF chargé reste en mémoire tant que son archive est ouverte (4 au plus côté serveur) ; le libérer après un délai si plusieurs gros PDF scannés sont lus en même temps.
+    loaded: Option<(Pdf, Range<usize>)>,
 }
 
 struct Source {
@@ -378,6 +382,7 @@ impl PdfArchive {
             entries: Vec::new(),
             sources: Vec::new(),
             issues: Vec::new(),
+            loaded: None,
             metadata: {
                 let info = pdf.metadata();
                 metadata::pdf_info(
@@ -493,7 +498,10 @@ impl Archive for PdfArchive {
     }
 
     fn open_entry(&mut self, index: usize) -> Result<Box<dyn io::Read + '_>, ArchiveError> {
-        Ok(Box::new(Cursor::new(self.page(index, &mut None)?)))
+        let mut loaded = self.loaded.take();
+        let page = self.page(index, &mut loaded);
+        self.loaded = loaded;
+        Ok(Box::new(Cursor::new(page?)))
     }
 
     /// Le PDF n'est chargé qu'une fois pour toutes les pages à décoder (scan), au lieu d'une
@@ -506,10 +514,11 @@ impl Archive for PdfArchive {
         let mut sorted = indices.to_vec();
         sorted.sort_unstable();
         sorted.dedup();
-        let mut loaded = None;
+        let mut loaded = self.loaded.take();
         for i in sorted {
             visit(i, self.page(i, &mut loaded));
         }
+        self.loaded = loaded;
     }
 
     fn issues(&self) -> &[Issue] {

@@ -201,6 +201,25 @@ fn unreadable_files() {
     ));
 }
 
+/// Un membre qui décompresse plus que sa taille déclarée (archive abîmée) est arrêté au plafond
+/// pendant la lecture directe d'une page, solid ou non : jamais tout en mémoire d'abord.
+#[test]
+fn reading_one_page_stops_at_its_declared_size() {
+    let dir = tempfile::tempdir().unwrap();
+    for solid in [false, true] {
+        let path = fixtures::rar(dir.path(), "menteur.cbr", RAR5, solid);
+        let mut archive = RarArchive::open(&path).unwrap();
+        let last = archive.entries.len() - 1;
+        for entry in &mut archive.entries {
+            entry.size = 1;
+        }
+        assert!(
+            matches!(archive.read_entry(last), Err(ArchiveError::SizeMismatch)),
+            "solid = {solid}"
+        );
+    }
+}
+
 /// Une entrée annoncée plus grosse que `MAX_ENTRY_SIZE` n'est jamais lue en mémoire ; dans
 /// une archive solid, son contenu est décodé sans être gardé pour lire les suivantes.
 #[test]

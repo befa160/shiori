@@ -20,6 +20,7 @@ The folders of every library are **watched**: a file added, replaced or removed 
 - At startup, every watched library is rescanned to catch up with what changed while Shiori was off.
 - A **full scan** of all libraries also runs once a day (configurable: every hour, every 6 hours, never). On a network share (SMB, NFS) or with Docker Desktop, changes made from another machine are not reported; this scan catches up with them.
 - If a library's folder disappears (unplugged drive, unmounted share), nothing is removed from the library.
+- A known file that cannot be read during a scan (share cut off, file being copied) keeps its series, its entry and its collections: reading it shows "rescan needed" until the next successful scan.
 
 ![Administration: current scan, accounts, libraries, folder watching and full scan](/screens/en/ecran_admin_bibliotheques.jpg)
 

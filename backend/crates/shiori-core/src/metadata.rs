@@ -265,6 +265,8 @@ pub fn salvage_comic_info(bytes: &[u8]) -> Option<LocalMetadata> {
     let mut open: Vec<String> = Vec::new();
     // Texte encore échappé, tel quel dans le fichier : le lecteur normal le déséchappera.
     let mut fields: Vec<(String, String)> = Vec::new();
+    // Noms déjà repris : un fichier piégé de 4 Mio a des centaines de milliers de balises.
+    let mut seen = std::collections::HashSet::new();
     let mut current: Option<String> = None;
     while let Ok(event) = reader.read_event() {
         let raw = match event {
@@ -276,7 +278,7 @@ pub fn salvage_comic_info(bytes: &[u8]) -> Option<LocalMetadata> {
             Event::End(_) => {
                 if let (Some(name), Some(value)) = (open.pop(), current.take())
                     && !value.trim().is_empty()
-                    && !fields.iter().any(|(n, _)| *n == name)
+                    && seen.insert(name.clone())
                 {
                     fields.push((name, value));
                 }

@@ -15,8 +15,8 @@ use sqlx::sqlite::SqliteRow;
 
 use crate::reading::visible;
 use crate::{
-    Db, Error, LibraryKind, Progress, ReadingSettings, SeriesMetadata, Viewer, VolumeMetadata,
-    from_db, stamp, to_db,
+    Db, Error, LibraryKind, Progress, ReadingSettings, SeriesMetadata, Stamp, Viewer,
+    VolumeMetadata, from_db, stamp, to_db,
 };
 
 #[derive(Debug, Serialize)]
@@ -421,7 +421,11 @@ impl Db {
                 Ok(LibrarySummary {
                     id: r.get("id"),
                     name: r.get("name"),
-                    root: r.get("root"),
+                    // Chemin sur le serveur : utile à l'administration seulement.
+                    root: match viewer.admin {
+                        true => r.get("root"),
+                        false => String::new(),
+                    },
                     kind: from_db(r.get("kind"))?,
                     watch: r.get("watch"),
                     series_count: r.get("series_count"),
@@ -862,18 +866,27 @@ impl Db {
         .bind(page.get::<&str, _>("volume_id"))
         .fetch_all(&self.pool)
         .await?;
-        let mut file = PageFile::Missing;
-        for l in &locations {
-            let path = PathBuf::from(l.get::<String, _>("path"));
-            match stamp(&path) {
-                Some(found) if found == (l.get("size"), l.get("mtime_ns")) => {
-                    file = PageFile::Ready(path, found);
-                    break;
+        let locations: Vec<(PathBuf, Stamp)> = locations
+            .iter()
+            .map(|l| {
+                let path = PathBuf::from(l.get::<String, _>("path"));
+                (path, (l.get("size"), l.get("mtime_ns")))
+            })
+            .collect();
+        // Un `stat` sur un NAS lent bloquerait un fil de tokio, donc toute l'API.
+        let file = tokio::task::spawn_blocking(move || {
+            let mut file = PageFile::Missing;
+            for (path, known) in locations {
+                match stamp(&path) {
+                    Some(found) if found == known => return PageFile::Ready(path, found),
+                    Some(_) => file = PageFile::Changed,
+                    None => {}
                 }
-                Some(_) => file = PageFile::Changed,
-                None => {}
             }
-        }
+            file
+        })
+        .await
+        .map_err(|e| Error::Io(std::io::Error::other(e)))?;
         Ok(Some(PageSource {
             volume_id: super::from_hex(page.get("volume_id"))?,
             status: from_db(page.get::<&str, _>("status"))?,

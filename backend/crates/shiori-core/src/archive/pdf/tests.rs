@@ -101,6 +101,8 @@ fn other_images_are_decoded_to_png() {
 
     let first = decoded(&archive.read_entry(0).unwrap()).to_rgb8();
     assert_eq!(first.dimensions(), (30, 40));
+    // Chargé à la première page à décoder, gardé pour les suivantes (serveur).
+    assert!(archive.loaded.is_some());
     assert_eq!(first.get_pixel(5, 5).0, [200, 30, 30]);
     // Page tournée d'un quart de tour : l'image est servie tournée.
     let second = decoded(&archive.read_entry(1).unwrap());

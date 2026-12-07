@@ -20,6 +20,7 @@ Les dossiers de chaque bibliothèque sont **surveillés** : un fichier ajouté, 
 - Au démarrage, chaque bibliothèque surveillée est rescannée pour rattraper ce qui a changé pendant que Shiori était éteint.
 - Un **scan complet** de toutes les bibliothèques passe en plus une fois par jour (réglable : toutes les heures, toutes les 6 heures, jamais). Sur un partage réseau (SMB, NFS) ou avec Docker Desktop, les changements faits depuis une autre machine ne sont pas signalés ; ce scan les rattrape.
 - Si le dossier d'une bibliothèque disparaît (disque débranché, partage démonté), rien n'est retiré de la bibliothèque.
+- Un fichier déjà connu qui ne se lit plus le temps d'un scan (coupure du partage, fichier en cours de copie) garde sa série, sa fiche et ses collections : sa lecture affiche « à rescanner » jusqu'au prochain scan réussi.
 
 ![Administration : scan en cours, comptes, bibliothèques, surveillance des dossiers et scan complet](/screens/fr/ecran_admin_bibliotheques.jpg)
 
