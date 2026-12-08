@@ -29,6 +29,29 @@ test('le service worker garde les pages lues et ouvre l’interface hors ligne',
   await context.setOffline(false)
 })
 
+test('l’interface s’ouvre quand le réseau échoue alors que le navigateur se croit en ligne', async ({ page, context }) => {
+  await page.goto('/')
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await page.reload()
+  // Réseau mobile sans données : `navigator.onLine` reste vrai, chaque requête échoue.
+  await context.route('**/*', (route) => route.abort('internetdisconnected'))
+  await page.goto('/')
+  expect(await page.evaluate(() => navigator.onLine)).toBe(true)
+  await expect(page.getByRole('navigation', { name: 'Navigation principale' }).first()).toBeVisible()
+  await context.unrouteAll()
+})
+
+test('l’interface s’ouvre hors ligne quand le réseau ne répond plus (antenne sans débit)', async ({ page, context }) => {
+  await page.goto('/')
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await page.reload()
+  // Chaque requête reste en attente, sans jamais échouer.
+  await context.route('**/*', () => {})
+  await page.goto('/', { waitUntil: 'commit' })
+  await expect(page.getByRole('navigation', { name: 'Navigation principale' }).first()).toBeVisible({ timeout: 15_000 })
+  await context.unrouteAll({ behavior: 'ignoreErrors' })
+})
+
 test('un tome téléchargé se lit sans réseau, et la page lue part au retour du réseau', async ({ page, context, request }) => {
   const [library] = await (await request.get('/api/libraries')).json()
   const [series] = await (await request.get(`/api/libraries/${library.id}/series`)).json()
