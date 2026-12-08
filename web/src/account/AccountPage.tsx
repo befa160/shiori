@@ -66,35 +66,37 @@ export function AccountPage() {
         </Button>
         <SignOut />
       </div>
-      <section aria-labelledby="account-preferences" className="max-w-prose space-y-6 rounded-md bg-card p-4">
-        <h2 id="account-preferences" className="text-lg font-semibold">
-          {t('account.preferences')}
-        </h2>
-        <div className="space-y-1">
-          <p className="text-sm font-medium">{t('admin.language')}</p>
-          <LanguageSelect />
-        </div>
-        <div className="space-y-1">
-          <p className="text-sm font-medium">{t('admin.theme')}</p>
-          <ThemeSetting />
-        </div>
-        <PageTurnSetting />
-      </section>
-      <section aria-labelledby="account-password" className="max-w-prose space-y-3 rounded-md bg-card p-4">
-        <h2 id="account-password" className="text-lg font-semibold">
-          {t('auth.changePassword')}
-        </h2>
-        <p className="text-sm text-muted-foreground">{t('account.passwordHelp')}</p>
-        <PasswordForm
-          onDone={() => {
-            toast.success(t('account.passwordChanged'))
-            void queryClient.invalidateQueries({ queryKey: ['devices'] })
-          }}
-        />
-      </section>
-      <TotpSection />
-      <Devices />
-      <TokensSection />
+      <div className="max-w-[calc(130ch+2rem)] *:mb-8 *:break-inside-avoid xl:columns-2 xl:gap-8">
+        <section aria-labelledby="account-preferences" className="max-w-prose space-y-6 rounded-md bg-card p-4">
+          <h2 id="account-preferences" className="text-lg font-semibold">
+            {t('account.preferences')}
+          </h2>
+          <div className="space-y-1">
+            <p className="text-sm font-medium">{t('admin.language')}</p>
+            <LanguageSelect />
+          </div>
+          <div className="space-y-1">
+            <p className="text-sm font-medium">{t('admin.theme')}</p>
+            <ThemeSetting />
+          </div>
+          <PageTurnSetting />
+        </section>
+        <section aria-labelledby="account-password" className="max-w-prose space-y-3 rounded-md bg-card p-4">
+          <h2 id="account-password" className="text-lg font-semibold">
+            {t('auth.changePassword')}
+          </h2>
+          <p className="text-sm text-muted-foreground">{t('account.passwordHelp')}</p>
+          <PasswordForm
+            onDone={() => {
+              toast.success(t('account.passwordChanged'))
+              void queryClient.invalidateQueries({ queryKey: ['devices'] })
+            }}
+          />
+        </section>
+        <TotpSection />
+        <Devices />
+        <TokensSection />
+      </div>
       <Version />
     </section>
   )
