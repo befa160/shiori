@@ -440,6 +440,40 @@ mod db {
         }
     }
 
+    /// Les séries à confirmer sont recherchées de nouveau (rapprochement de la 1.4.5), sauf chez
+    /// Comic Vine (à la demande) et pour un lien retiré.
+    #[tokio::test]
+    async fn pending_candidates_are_searched_again() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("t.db");
+        let options = sqlx::sqlite::SqliteConnectOptions::new()
+            .filename(&path)
+            .create_if_missing(true);
+        let pool = sqlx::SqlitePool::connect_with(options).await.unwrap();
+        sqlx::migrate!().run_to(31, &pool).await.unwrap();
+        sqlx::query(
+            "INSERT INTO libraries (id, name, root, created_at) VALUES (1, 'L', '/l', '2026-01-02T00:00:00.000Z');
+             INSERT INTO series (id, library_id, folder, name) VALUES (1, 1, 'A', 'A');
+             INSERT INTO series_sources (series_id, source, external_id, matched_by, checked_at) VALUES (1, 'mangadex', 'x', 'auto', 't');
+             INSERT INTO series_sources (series_id, source, candidates, checked_at) VALUES (1, 'anilist', '[]', 't');
+             INSERT INTO series_sources (series_id, source, candidates, checked_at) VALUES (1, 'comicvine', '[]', 't');
+             INSERT INTO series_sources (series_id, source, checked_at, unlinked) VALUES (1, 'wikipedia', 't', 1);
+             INSERT INTO series_sources (series_id, source, last_error, checked_at) VALUES (1, 'mangaupdates', 'offline', 't');",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+        pool.close().await;
+
+        let db = Db::open(&path).await.unwrap();
+        let left: Vec<String> =
+            sqlx::query_scalar("SELECT source FROM series_sources ORDER BY source")
+                .fetch_all(db.pool())
+                .await
+                .unwrap();
+        assert_eq!(left, ["comicvine", "mangadex", "mangaupdates", "wikipedia"]);
+    }
+
     /// Le statut réglé à la main en phase 4 devient un champ édité, verrouillé.
     #[tokio::test]
     async fn phase_four_status_becomes_an_edited_field() {
@@ -770,4 +804,44 @@ fn the_official_volume_count_comes_from_the_files_then_the_sources() {
     )
     .unwrap();
     assert_eq!(overlay(meta, &edited_meta).unwrap().volume_count, Some(20));
+}
+
+#[test]
+fn genres_and_tags_add_up_across_sources() {
+    let words = |w: &[&str]| w.iter().map(|&s| s.to_owned()).collect::<Vec<_>>();
+    let mangadex = WebMetadata {
+        genres: words(&["Sports", "Slice of Life"]),
+        tags: words(&["School Life"]),
+        ..web("m", &[], &[])
+    };
+    let many: Vec<String> = (1..=7).map(|i| format!("t{i}")).collect();
+    let anilist = WebMetadata {
+        genres: words(&["Comedy", "Ecchi", "sports"]),
+        tags: [words(&["school life"]), many].concat(),
+        ..web("a", &[], &[])
+    };
+    let meta = with_web(
+        SeriesMetadata::default(),
+        "x",
+        &[mangadex.clone(), anilist.clone()],
+        "fr",
+        false,
+    );
+    // Chaque mot une fois, dans l'ordre des sources ; les 5 premiers tags de chaque source.
+    assert_eq!(meta.genres, ["Sports", "Slice of Life", "Comedy", "Ecchi"]);
+    assert_eq!(
+        meta.tags,
+        [
+            words(&["School Life"]),
+            (1..=4).map(|i| format!("t{i}")).collect()
+        ]
+        .concat()
+    );
+    // Les genres des fichiers l'emportent sur ceux du web.
+    let local = SeriesMetadata {
+        genres: words(&["Volley"]),
+        ..SeriesMetadata::default()
+    };
+    let meta = with_web(local, "x", &[mangadex, anilist], "fr", false);
+    assert_eq!(meta.genres, ["Volley"]);
 }

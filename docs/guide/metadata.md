@@ -22,7 +22,7 @@ Un tome a aussi ses métadonnées (titre, résumé, date, auteurs), modifiables 
 
 Elles sont **désactivées par défaut** (**Administration → Métadonnées web**). Seul le titre de la série part, avec un nom de client générique ; jamais un chemin, un nom de fichier ou un nom d'utilisateur. Une fois autorisées :
 
-- après chaque scan, une série est liée toute seule si un seul résultat porte exactement son titre ; sinon elle est « à vérifier » ;
+- après chaque scan, une série est liée toute seule si un seul résultat porte exactement son titre ; ses noms sont essayés dans l'ordre (titre de vos fichiers, nom du dossier, puis titres alternatifs), si bien qu'un titre alternatif proche de celui d'une suite ne rend pas le choix ambigu ; sinon elle est « à vérifier » ;
 - **Identifier** (page série) montre en tête chaque source liée (actualiser, prendre sa couverture, délier), puis cherche dans une source et propose les résultats avec leur couverture ;
 - une source **déliée** le reste : l'identification automatique ne la relie plus ; pour la relier, choisissez une fiche dans **Identifier** ;
 - l'ordre des sources se règle dans l'administration (par défaut, MangaDex d'abord en français, AniList d'abord en anglais, puis Wikipédia, MangaUpdates et Comic Vine), et une série peut imposer sa source principale ;
@@ -30,6 +30,7 @@ Elles sont **désactivées par défaut** (**Administration → Métadonnées web
 - **MangaUpdates** apporte titres (dont les titres associés, utiles au rapprochement), résumé en anglais, auteurs, genres, année, statut, couverture et lien ; elle ne demande pas de clé. Une série déjà en base y est cherchée à la prochaine identification ;
 - **Comic Vine** (comics et BD) apporte titres et alias, résumé en anglais, année, couverture et lien. Elle demande une **clé d'API personnelle et gratuite** (usage non commercial) : créez-la sur [comicvine.gamespot.com/api](https://comicvine.gamespot.com/api/), puis collez-la dans **Administration → Métadonnées web**. La clé reste sur le serveur (elle est dans les sauvegardes de la base) et n'est jamais réaffichée ; « Effacer la clé » la retire. Comic Vine limite chaque clé à 200 requêtes par heure : elle sert **seulement à la demande**, dans la fenêtre Identifier, jamais à l'identification automatique ;
 - **la langue passe avant la source** : le titre et le résumé dans la langue de l'interface sont cherchés dans toutes les sources liées avant l'anglais ; à langue égale, la source principale, puis l'ordre réglé, départagent ;
+- les genres de toutes les sources liées s'additionnent, sans doublon (« Ecchi » vient d'AniList, MangaDex ne l'a pas), de même que les 5 premiers tags de chaque source (AniList et MangaDex en donnent, 10 au plus par série) ; les genres et tags de vos fichiers, s'il y en a, les remplacent ;
 - les genres et tags des sources (en anglais chez elles) s'affichent traduits dans la langue de l'interface ; la recherche et le filtre « Tags » les trouvent dans les deux langues ;
 - les fiches pour adultes sont exclues des recherches, sauf si l'administration les permet.
 

@@ -244,26 +244,28 @@ pub fn normalize(title: &str) -> String {
         .collect()
 }
 
-/// Rapprochement automatique (Q30) : le seul candidat dont un titre égale un des noms de la
-/// série, une fois normalisés ; aucun si plusieurs ou aucun ne correspondent (à confirmer).
-/// D'abord parmi les titres principaux (langue connue), puis parmi tous : un synonyme d'une
+/// Rapprochement automatique (Q30) : le seul candidat dont un titre égale un nom de la série,
+/// une fois normalisés ; aucun si plusieurs ou aucun ne correspondent (à confirmer). Les noms
+/// dans leur ordre (titre des fichiers, dossier, puis titres alternatifs) : un titre alternatif
+/// venu d'une autre source (« The Beach Stars » chez MangaDex, presque le titre de la suite
+/// « The!! Beach Stars ») ne rend pas ambigu ce que le nom du dossier désigne seul. Pour chaque nom,
+/// d'abord parmi les titres principaux (langue connue), puis parmi tous : un synonyme d'une
 /// parodie (« Wan Piece », alias « One Piece » chez AniList) ne bloque pas la vraie série.
 pub fn auto_match(names: &[&str], candidates: &[WebMetadata]) -> Option<usize> {
-    let names: Vec<String> = names
-        .iter()
-        .map(|n| normalize(n))
-        .filter(|n| !n.is_empty())
-        .collect();
-    let unique = |main_only: bool| {
+    let unique = |name: &str, main_only: bool| {
         let mut found = candidates.iter().enumerate().filter(|(_, c)| {
             c.titles
                 .iter()
-                .any(|t| (!main_only || t.lang.is_some()) && names.contains(&normalize(&t.text)))
+                .any(|t| (!main_only || t.lang.is_some()) && normalize(&t.text) == name)
         });
         let first = found.next()?.0;
         found.next().is_none().then_some(first)
     };
-    unique(true).or_else(|| unique(false))
+    names
+        .iter()
+        .map(|n| normalize(n))
+        .filter(|n| !n.is_empty())
+        .find_map(|n| unique(&n, true).or_else(|| unique(&n, false)))
 }
 
 /// Texte sans balises HTML (`<br>` et les blocs deviennent des retours à la ligne) et sans

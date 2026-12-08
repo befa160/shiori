@@ -22,7 +22,7 @@ A volume also has its own metadata (title, summary, date, authors), editable fro
 
 They are **off by default** (**Administration → Web metadata**). Only the series title is sent, with a generic client name; never a path, a file name or a user name. Once allowed:
 
-- after each scan, a series is linked on its own if a single result has exactly its title; otherwise it is "to check";
+- after each scan, a series is linked on its own if a single result has exactly its title; its names are tried in order (title from your files, folder name, then alternative titles), so an alternative title close to a sequel's title does not make the choice ambiguous; otherwise it is "to check";
 - **Identify** (series page) shows each linked source first (refresh, use its cover, unlink), then searches a source and offers the results with their cover;
 - an **unlinked** source stays unlinked: automatic identification no longer links it; to link it again, choose an entry in **Identify**;
 - the order of the sources is set in the administration (by default, MangaDex first in French, AniList first in English, then Wikipedia, MangaUpdates and Comic Vine), and a series can impose its main source;
@@ -30,6 +30,7 @@ They are **off by default** (**Administration → Web metadata**). Only the seri
 - **MangaUpdates** brings titles (including associated titles, useful for matching), an English summary, authors, genres, year, status, cover and link; it needs no key. A series already in the database is searched there at the next identification;
 - **Comic Vine** (comics and graphic novels) brings titles and aliases, an English summary, year, cover and link. It needs a **free personal API key** (non-commercial use): create it on [comicvine.gamespot.com/api](https://comicvine.gamespot.com/api/), then paste it in **Administration → Web metadata**. The key stays on the server (it is in database backups) and is never shown again; "Clear key" removes it. Comic Vine limits each key to 200 requests per hour: it is used **only on request**, in the Identify window, never for automatic identification;
 - **language comes before source**: the title and summary in the interface language are looked for in every linked source before English; for the same language, the main source, then the set order, decide;
+- the genres of all linked sources add up, without duplicates ("Ecchi" comes from AniList, MangaDex does not have it), as do the first 5 tags of each source (AniList and MangaDex provide them, at most 10 per series); genres and tags from your files, if any, replace them;
 - genres and tags from the sources (in English there) are shown translated into the interface language; search and the "Tags" filter find them in both languages;
 - adult entries are excluded from searches, unless the administration allows them.
 

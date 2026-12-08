@@ -50,6 +50,16 @@ fn only_a_single_exact_candidate_is_matched() {
     );
     // Seul un synonyme correspond : il suffit s'il est unique.
     assert_eq!(auto_match(&["Wan Piece"], &[real, parody]), Some(1));
+    // Vu chez AniList : le titre alternatif « The Beach Stars » (MangaDex) égale « The!! Beach
+    // Stars », la suite ; le nom du dossier, essayé d'abord, ne désigne que la première série.
+    let mut first = titled(&["The Beach Stars"]);
+    first.titles.push(main("Beach Stars"));
+    let mut sequel = titled(&[]);
+    sequel.titles.push(main("The!! Beach Stars"));
+    assert_eq!(
+        auto_match(&["Beach Stars", "The Beach Stars"], &[first, sequel]),
+        Some(0)
+    );
     // Un nom vide ne correspond à rien, même à un titre vide.
     assert_eq!(auto_match(&["!!"], &[titled(&["?"])]), None);
 }
