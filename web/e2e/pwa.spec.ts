@@ -52,6 +52,25 @@ test('l’interface s’ouvre hors ligne quand le réseau ne répond plus (anten
   await context.unrouteAll({ behavior: 'ignoreErrors' })
 })
 
+test('un serveur lent mais en ligne ouvre l’interface gardée sans la couper de l’API', async ({ page, context, request }) => {
+  const [library] = await (await request.get('/api/libraries')).json()
+  const [series] = await (await request.get(`/api/libraries/${library.id}/series`)).json()
+  await page.goto('/')
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await page.reload()
+  // Seule la page (index.html) traîne, au-delà du délai de la navigation ; l'API répond.
+  await context.route(
+    (url) => url.pathname.startsWith('/series/'),
+    async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 6000))
+      await route.continue()
+    },
+  )
+  await page.goto(`/series/${series.id}`, { waitUntil: 'commit' })
+  await expect(page.getByRole('heading', { level: 1, name: series.name })).toBeVisible({ timeout: 15_000 })
+  await context.unrouteAll({ behavior: 'ignoreErrors' })
+})
+
 test('un tome téléchargé se lit sans réseau, et la page lue part au retour du réseau', async ({ page, context, request }) => {
   const [library] = await (await request.get('/api/libraries')).json()
   const [series] = await (await request.get(`/api/libraries/${library.id}/series`)).json()
