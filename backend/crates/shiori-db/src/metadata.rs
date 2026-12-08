@@ -152,6 +152,21 @@ fn from_locals(name: &str, locals: &[(MetadataSource, LocalMetadata)]) -> Series
     }
 }
 
+/// Tags gardés par source : AniList en donne des dizaines, triés du plus au moins pertinent.
+/// Seuls AniList et MangaDex en donnent : 10 au plus par série.
+const TAGS_PER_SOURCE: usize = 5;
+
+/// Les listes bout à bout, chaque mot une fois (casse ignorée, la première écriture gardée).
+fn union<'a>(lists: impl Iterator<Item = &'a [String]>) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for word in lists.flatten() {
+        if !out.iter().any(|w| w.eq_ignore_ascii_case(word)) {
+            out.push(word.clone());
+        }
+    }
+    out
+}
+
 /// Complète la vue des fichiers avec les fiches web liées, `webs` dans l'ordre des sources
 /// (Q28 : les fichiers d'abord, puis le web). Titre (retour d'usage du 2026-11-21, remplace Q34) :
 /// celui des fichiers, sinon le nom du dossier `name` (à l'affichage) ; une fiche ne donne que
@@ -161,8 +176,8 @@ fn from_locals(name: &str, locals: &[(MetadataSource, LocalMetadata)]) -> Series
 /// français. Ses autres titres restent des titres alternatifs, que la recherche trouve. Résumé : celui des fichiers, sinon dans la
 /// langue de l'interface, sinon en anglais, sinon le premier. La langue passe avant la source
 /// (lot 10.2) : un résumé français de la dernière source l'emporte sur l'anglais de la première.
-/// Les autres titres et les liens s'additionnent ; les autres champs vides prennent la première
-/// fiche qui les a. `main` : la première fiche est la source principale choisie pour la série ;
+/// Les autres titres, les liens, les genres et les tags (5 par source) s'additionnent ; les
+/// autres champs vides prennent la première fiche qui les a. `main` : la première fiche est la source principale choisie pour la série ;
 /// à langue égale, titre et résumé viennent d'elle d'abord.
 fn with_web(
     mut meta: SeriesMetadata,
@@ -215,11 +230,16 @@ fn with_web(
     if let Some(w) = first(meta.authors.is_empty(), |w| !w.authors.is_empty()) {
         meta.authors = w.authors.clone();
     }
-    if let Some(w) = first(meta.genres.is_empty(), |w| !w.genres.is_empty()) {
-        meta.genres = w.genres.clone();
+    // Genres et tags s'additionnent : chaque source a son vocabulaire (« Ecchi » chez AniList,
+    // absent de MangaDex), la première seule en perdrait.
+    if meta.genres.is_empty() {
+        meta.genres = union(webs.iter().map(|w| &w.genres[..]));
     }
-    if let Some(w) = first(meta.tags.is_empty(), |w| !w.tags.is_empty()) {
-        meta.tags = w.tags.clone();
+    if meta.tags.is_empty() {
+        meta.tags = union(
+            webs.iter()
+                .map(|w| &w.tags[..w.tags.len().min(TAGS_PER_SOURCE)]),
+        );
     }
     meta.year = meta.year.or_else(|| webs.iter().find_map(|w| w.year));
     meta.publication_status = meta

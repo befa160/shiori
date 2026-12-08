@@ -3,11 +3,11 @@
 // - pages et couvertures : adresses immuables (principe 2), gardées dans un cache borné ;
 // - fichiers `assets/` : nommés d'après leur contenu (Vite), gardés tels quels ;
 // - navigation : la réponse du serveur telle quelle (redirection d'un reverse proxy comprise) ;
-//   si le réseau échoue ou traîne, la dernière interface reçue. `navigator.onLine` ne suffit pas :
-//   un téléphone qui capte mal ou sans données se croit en ligne ;
-// - le reste de l'API (progression, réglages, listes) : toujours le serveur ; sans réseau (ou juste
-//   après une navigation restée sans réponse), la copie d'un tome téléchargé s'il y en a une
-//   (lot 6.5b, `src/offline/downloads.ts`), sinon l'échec, qui fait passer l'interface hors ligne.
+//   si le réseau échoue ou traîne, la dernière interface reçue (sans copie, on attend le serveur).
+//   `navigator.onLine` ne suffit pas : un téléphone qui capte mal ou sans données se croit en ligne ;
+// - le reste de l'API (progression, réglages, listes) : toujours le serveur ; sans réseau, la
+//   copie d'un tome téléchargé s'il y en a une (lot 6.5b, `src/offline/downloads.ts`), sinon
+//   l'échec, qui fait passer l'interface hors ligne.
 // Seules les réponses 200 sont gardées : une page en erreur reste une erreur (principe 4).
 
 const IMAGES = 'shiori-images-v1'
@@ -19,14 +19,17 @@ const OFFLINE = 'shiori-offline-v1'
 const MAX_IMAGES = 500
 const MAX_ASSETS = 60
 // Antenne sans débit : les requêtes ne ratent pas, elles attendent. `index.html` (petit, statique)
-// sans réponse dans ce délai : le réseau est tenu pour mort et l'interface gardée s'ouvre.
-// Pas de délai sur l'API elle-même : une recherche de métadonnées peut prendre plus longtemps.
+// sans réponse dans ce délai : le réseau est mis en doute et l'interface gardée s'ouvre. Un
+// serveur seulement lent (connexions prises par des images, scan) répond un peu après : le doute
+// est levé dès sa réponse.
 const NAVIGATION_TIMEOUT_MS = 4000
-// Puis, le temps de démarrer, plus d'attente : chaque requête de l'API passe à sa copie ou échoue.
+// Pendant le doute, l'API sert la copie d'un tome téléchargé tout de suite, sinon essaie le réseau
+// ce temps-là au plus. Hors doute, pas de délai : une recherche de métadonnées peut être longue.
 // shortcut: un réseau qui meurt une fois l'interface ouverte fait encore attendre l'API ; ajouter
 // un délai par requête si ça gêne.
-const DEAD_NETWORK_MS = 20000
-let deadUntil = 0
+const DOUBT_API_TIMEOUT_MS = 2000
+const DOUBT_MS = 20000
+let doubtUntil = 0
 
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()))
@@ -94,30 +97,43 @@ async function refreshShell() {
 }
 
 async function api(request) {
-  try {
-    if (Date.now() < deadUntil) throw new Error('network considered down')
-    return await fetch(request)
-  } catch (error) {
-    return fromOffline(request, error)
-  }
+  if (Date.now() >= doubtUntil) return fetch(request).catch((error) => fromOffline(request, error))
+  const kept = await (await caches.open(OFFLINE)).match(request)
+  if (kept) return kept
+  return within(fetch(request), DOUBT_API_TIMEOUT_MS)
 }
 
 async function navigate(request) {
+  const network = fetch(request)
+  // Le serveur a répondu (même tard) : le réseau marche, plus de doute.
+  let answered = false
+  network.then(
+    () => {
+      answered = true
+      doubtUntil = 0
+    },
+    () => {},
+  )
+  try {
+    return await within(network, NAVIGATION_TIMEOUT_MS)
+  } catch (error) {
+    const shell = await (await caches.open(SHELL)).match('/')
+    if (!shell) return network
+    if (error.message === 'timeout' && !answered) doubtUntil = Date.now() + DOUBT_MS
+    return shell
+  }
+}
+
+/** `promise`, ou un échec `timeout` s'il n'aboutit pas dans le délai. */
+async function within(promise, ms) {
   let timer
   try {
     return await Promise.race([
-      fetch(request),
+      promise,
       new Promise((_, reject) => {
-        timer = setTimeout(() => {
-          deadUntil = Date.now() + DEAD_NETWORK_MS
-          reject(new Error('timeout'))
-        }, NAVIGATION_TIMEOUT_MS)
+        timer = setTimeout(() => reject(new Error('timeout')), ms)
       }),
     ])
-  } catch (error) {
-    const shell = await (await caches.open(SHELL)).match('/')
-    if (shell) return shell
-    throw error
   } finally {
     clearTimeout(timer)
   }
