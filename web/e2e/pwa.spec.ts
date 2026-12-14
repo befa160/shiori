@@ -113,3 +113,28 @@ test('un tome téléchargé se lit sans réseau, et la page lue part au retour d
   await page.evaluate(() => dispatchEvent(new Event('online')))
   await expect.poll(async () => (await (await request.get(`/api/volumes/${volume.volume_id}`)).json()).progress?.ordinal).toBeGreaterThan(0)
 })
+
+test('un tome téléchargé se lit quand le réseau ne répond plus une fois l’interface ouverte', async ({ page, context, request }) => {
+  const [library] = await (await request.get('/api/libraries')).json()
+  const [series] = await (await request.get(`/api/libraries/${library.id}/series`)).json()
+  const detail = await (await request.get(`/api/series/${series.id}`)).json()
+
+  await page.goto('/')
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await page.goto(`/series/${series.id}`)
+  const main = page.getByRole('main')
+  await main.getByRole('region', { name: 'Tomes' }).getByRole('button', { name: /^Actions pour / }).first().click()
+  await page.getByRole('menuitem', { name: 'Télécharger pour lire hors ligne' }).click()
+  await expect(main.getByText('Téléchargé')).toBeVisible()
+  await page.goto('/downloads')
+
+  // Antenne sans débit, interface déjà ouverte : aucune navigation ne met le réseau en doute.
+  await context.route('**/*', () => {})
+  await page.getByRole('link', { name: new RegExp(`^Lire ${detail.name}`) }).first().click()
+  const images = page.getByRole('main').getByRole('img', { name: /^Page \d+ sur / })
+  await expect(images.first()).toBeVisible({ timeout: 15_000 })
+  await expect
+    .poll(() => images.evaluateAll((all) => all.every((i) => (i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth > 0)))
+    .toBe(true)
+  await context.unrouteAll({ behavior: 'ignoreErrors' })
+})
