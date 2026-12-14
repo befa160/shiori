@@ -24,9 +24,9 @@ const MAX_ASSETS = 60
 // est levé dès sa réponse.
 const NAVIGATION_TIMEOUT_MS = 4000
 // Pendant le doute, l'API sert la copie d'un tome téléchargé tout de suite, sinon essaie le réseau
-// ce temps-là au plus. Hors doute, pas de délai : une recherche de métadonnées peut être longue.
-// shortcut: un réseau qui meurt une fois l'interface ouverte fait encore attendre l'API ; ajouter
-// un délai par requête si ça gêne.
+// ce temps-là au plus. Hors doute, une requête qui a une copie attend aussi ce temps-là au plus
+// (réseau mort une fois l'interface ouverte) et, sans réponse, met le réseau en doute ; une
+// requête sans copie n'a pas de délai : une recherche de métadonnées peut être longue.
 const DOUBT_API_TIMEOUT_MS = 2000
 const DOUBT_MS = 20000
 let doubtUntil = 0
@@ -68,12 +68,6 @@ async function image(request) {
   }
 }
 
-async function fromOffline(request, error) {
-  const kept = await (await caches.open(OFFLINE)).match(request)
-  if (kept) return kept
-  throw error
-}
-
 async function cacheFirst(request, name, max) {
   const cache = await caches.open(name)
   const cached = await cache.match(request)
@@ -97,10 +91,25 @@ async function refreshShell() {
 }
 
 async function api(request) {
-  if (Date.now() >= doubtUntil) return fetch(request).catch((error) => fromOffline(request, error))
   const kept = await (await caches.open(OFFLINE)).match(request)
-  if (kept) return kept
-  return within(fetch(request), DOUBT_API_TIMEOUT_MS)
+  const doubt = Date.now() < doubtUntil
+  if (doubt && kept) return kept
+  const network = fetch(request)
+  if (!doubt && !kept) return network
+  // Le serveur a répondu (même tard) : le réseau marche, plus de doute.
+  network.then(
+    () => {
+      doubtUntil = 0
+    },
+    () => {},
+  )
+  try {
+    return await within(network, DOUBT_API_TIMEOUT_MS)
+  } catch (error) {
+    if (error.message === 'timeout') doubtUntil = Date.now() + DOUBT_MS
+    if (kept) return kept
+    throw error
+  }
 }
 
 async function navigate(request) {
