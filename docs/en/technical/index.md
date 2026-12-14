@@ -38,7 +38,7 @@ flowchart LR
 - **Immutable image addresses**: `/api/pages/{page_id}/image` answers with `Cache-Control: immutable` and an ETag; a page never changes under the same identifier, so no cache (browser, service worker, disk) ever needs invalidating.
 - **Visible error**: a missing or unreadable page returns a JSON error with a stable code; the interface shows that error in place of the page, never another image. The service worker only keeps 200 responses.
 - **Source files**: opened read-only, never modified nor fully extracted (except the bounded cache of solid RARs).
-- **Portability**: pure Rust as much as possible (embedded SQLite, `ring` for TLS), no external command, separator-independent paths; CI on Linux, Windows and macOS.
+- **Portability**: pure Rust as much as possible (embedded SQLite, `ring` for TLS), no external command, separator-independent paths; CI on Linux and Windows, macOS weekly.
 
 ## The repository
 
