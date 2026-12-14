@@ -9,7 +9,7 @@
 
 ## CI
 
-- `.github/workflows/ci.yml` : format, clippy et tests sous Linux, Windows et macOS ; couverture ; build et tests du front ; bout en bout ; audit des dépendances.
+- `.github/workflows/ci.yml` : format, clippy et tests sous Linux et Windows (macOS chaque semaine et à la demande : `macos.yml`) ; couverture ; build et tests du front ; bout en bout ; audit des dépendances.
 - `docs.yml` : construit cette documentation et la publie sur GitHub Pages à chaque fusion sur `main`.
 - `release.yml` (sur un tag `v*`) : front construit une fois, binaires Linux x86_64 et aarch64 (musl, statiques), Windows x86_64, macOS aarch64 (non signé) ; chaque binaire est lancé et sa version comparée au tag ; archives et `SHA256SUMS` ; image Docker `distroless/static:nonroot` amd64 + arm64 essayée puis poussée sur `ghcr.io/befa160/shiori`. Un tag à suffixe (`v0.1.0-rc.1`) est une préversion.
 

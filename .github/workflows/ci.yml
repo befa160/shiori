@@ -20,12 +20,11 @@ jobs:
   backend:
     name: backend (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    # macOS est « si possible » (principe 9) : il est testé mais ne bloque pas.
-    continue-on-error: ${{ matrix.os == 'macos-latest' }}
+    # macOS (« si possible », principe 9) tourne à part, chaque semaine : macos.yml.
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
     defaults:
       run:
         working-directory: backend
