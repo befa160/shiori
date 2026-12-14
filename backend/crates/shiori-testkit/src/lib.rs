@@ -17,6 +17,9 @@ pub mod pdf;
 pub use rars::ArchiveVersion::{Rar29 as RAR4, Rar50 as RAR5};
 pub use zip::CompressionMethod::{Deflated as DEFLATED, Stored as STORED};
 
+/// Contenu d'une base de la 1.0.0 (schéma 0001 à 0022), une ligne au moins par table.
+pub const BASE_1_0_0: &str = include_str!("base-1.0.0.sql");
+
 /// Couleur unique d'une page, dérivée de son ordinal.
 pub fn page_color(ordinal: usize) -> [u8; 3] {
     [(ordinal >> 8) as u8, ordinal as u8, 0x5a]

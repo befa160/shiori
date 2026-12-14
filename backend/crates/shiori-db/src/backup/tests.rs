@@ -5,20 +5,6 @@ fn names(db: &[crate::User]) -> Vec<&str> {
     db.iter().map(|u| u.username.as_str()).collect()
 }
 
-/// Base ramenée avant la dernière migration, comme laissée par la version précédente.
-async fn previous_version(path: &Path) {
-    let db = Db::open(path).await.unwrap();
-    db.create_user("ancien", "mot de passe", Role::Admin)
-        .await
-        .unwrap();
-    // Défait la dernière migration (32, un DELETE sans effet sur une base neuve). À recaler sur
-    // chaque nouvelle migration.
-    for undo in ["DELETE FROM _sqlx_migrations WHERE version = 32"] {
-        sqlx::query(undo).execute(db.pool()).await.unwrap();
-    }
-    db.pool().close().await;
-}
-
 #[tokio::test]
 async fn a_backup_restores_accounts_and_closes_every_session() {
     let dir = tempfile::tempdir().unwrap();
@@ -134,35 +120,6 @@ async fn a_backup_from_a_newer_version_is_refused() {
         db.restore(&newer, dir.path()).await,
         Err(RestoreError::TooNew)
     ));
-}
-
-#[tokio::test]
-async fn a_migration_is_preceded_by_a_backup_and_old_backups_still_restore() {
-    let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("shiori.db");
-    let backups = dir.path().join("backups");
-    previous_version(&path).await;
-    let db = Db::open_backing_up(&path, Some(&backups)).await.unwrap();
-    let saved: Vec<_> = std::fs::read_dir(&backups)
-        .unwrap()
-        .map(|e| e.unwrap().path())
-        .collect();
-    assert_eq!(saved.len(), 1);
-    let name = saved[0].file_name().unwrap().to_str().unwrap();
-    assert!(name.starts_with("shiori-avant-0032-"), "{name}");
-
-    // Base à jour : pas de nouvelle sauvegarde ; base neuve non plus.
-    db.pool().close().await;
-    Db::open_backing_up(&path, Some(&backups)).await.unwrap();
-    Db::open_backing_up(&dir.path().join("neuve.db"), Some(&backups))
-        .await
-        .unwrap();
-    assert_eq!(std::fs::read_dir(&backups).unwrap().count(), 1);
-
-    // La sauvegarde d'avant la migration se restaure dans une base à jour.
-    let current = Db::open(&dir.path().join("autre.db")).await.unwrap();
-    current.restore(&saved[0], dir.path()).await.unwrap();
-    assert_eq!(names(&current.users().await.unwrap()), ["ancien"]);
 }
 
 #[tokio::test]
