@@ -27,6 +27,11 @@ async fn a_backup_restores_accounts_and_closes_every_session() {
         .create_user("alice", "mot de passe", Role::Admin)
         .await
         .unwrap();
+    // Une ligne enfant copiée avant son parent (`user_settings` avant `users`) : cas de toute
+    // vraie base, que la restauration refusait au commit.
+    db.set_preferences(alice.id, crate::Preferences::default())
+        .await
+        .unwrap();
     let saved = db
         .backup(&dir.path().join("backups"), "shiori")
         .await
