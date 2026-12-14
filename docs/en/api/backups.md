@@ -32,7 +32,7 @@ Downloads a backup.
 
 ### `POST /api/admin/backups/upload`
 
-Uploads a backup recovered elsewhere: the SQLite file as a **raw body** (not a form). The SQLite header is required. **Response 201**: the file stored in the backup folder. **Errors**: 400 `invalid_body`.
+Uploads a backup recovered elsewhere: the SQLite file as a **raw body** (not a form). The SQLite header is required. **Response 200**: the file stored in the backup folder. **Errors**: 422 `invalid_backup` (not an SQLite database), 400 `invalid_body` (upload cut off).
 
 ### `POST /api/admin/backups/{name}/restore`
 

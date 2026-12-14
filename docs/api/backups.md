@@ -32,7 +32,7 @@ Télécharge une sauvegarde.
 
 ### `POST /api/admin/backups/upload`
 
-Téléverse une sauvegarde récupérée ailleurs : le fichier SQLite en **corps brut** (pas de formulaire). L'en-tête SQLite est exigé. **Réponse 201** : le fichier rangé dans le dossier des sauvegardes. **Erreurs** : 400 `invalid_body`.
+Téléverse une sauvegarde récupérée ailleurs : le fichier SQLite en **corps brut** (pas de formulaire). L'en-tête SQLite est exigé. **Réponse 200** : le fichier rangé dans le dossier des sauvegardes. **Erreurs** : 422 `invalid_backup` (pas une base SQLite), 400 `invalid_body` (envoi interrompu).
 
 ### `POST /api/admin/backups/{nom}/restore`
 

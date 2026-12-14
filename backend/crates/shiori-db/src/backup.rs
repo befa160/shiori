@@ -162,8 +162,10 @@ async fn copy_all(conn: &mut SqliteConnection) -> Result<(), RestoreError> {
             .await?;
     }
     for table in tables.iter().filter(|t| **t != "sessions") {
+        // `WHERE true` écarte la copie directe de SQLite (« xfer optimization »), qui remplit une
+        // table parente sans décompter les enfants déjà copiés : le commit échouait à tort.
         sqlx::query(AssertSqlSafe(format!(
-            "INSERT INTO main.\"{table}\" SELECT * FROM src.\"{table}\""
+            "INSERT INTO main.\"{table}\" SELECT * FROM src.\"{table}\" WHERE true"
         )))
         .execute(&mut *tx)
         .await?;
