@@ -30,7 +30,7 @@ Légende : ✅ fait · 🚧 en cours · ⏳ à faire · ❓ décision attendue.
 
 ---
 
-## Prochaine phase : 1.5, consolidation (❓ plan proposé le 2026-12-14, à valider)
+## Prochaine phase : 1.5, consolidation (🚧 plan validé le 2026-12-14)
 
 La 1.4 est terminée : invitations (#159, #160), MangaUpdates (#161), Comic Vine (#162), séries incomplètes (#163), actualisation périodique (#164) ; plan et bilan dans l'historique. Version `1.4.6` (restauration d'une vraie sauvegarde, trouvée en panne par un exercice de restauration ; `1.4.5` : genres de toutes les sources et rapprochement par ordre des noms ; `1.4.4` : PWA qui s'ouvre sans réseau quand le téléphone se croit en ligne, #187 ; `1.4.3` : administration et compte sur deux colonnes sur PC, #186 ; mises à jour de dépendances, #181 à #184 ; `1.4.2` : synopsis Wikipédia, doubles couvertures, correctifs de l'audit Ponytail et dépendances, #173 à #179 ; `1.4.1` : index alphabétique, #166) ; prochaine étape : la 1.5 ci-dessous.
 
@@ -69,7 +69,7 @@ Aucune fonction nouvelle : vérifier que ce qui existe tient sur de vraies donn�
 
 **Versions.** Les lots `test/`, `ci/` et `docs/` ne changent pas le comportement livré et ne montent pas la version. Un lot `fix/` monte le correctif (`1.4.7`, …) ; `1.5.0` est posée au dernier lot, avec le bilan dans l'historique.
 
-**Questions.**
+**Questions** (toutes validées le 2026-12-14, propositions retenues).
 - **Q82.** La 1.5 devient la consolidation, et `Remote-User` repart dans le backlog « plus tard » (inutile chez toi). Proposition : oui.
 - **Q83.** Plus vieille base dont la montée est testée : celle de la `1.0.0` (migration 22), date de la promesse de compatibilité. Une base d'avant la V1 (0.x) reste montée sans test dédié. Proposition : 1.0.0.
 - **Q84.** Si aucune étiquette macOS ne démarre de façon fiable : passer le job en `workflow_dispatch` et une fois par semaine (le principe 9 dit « si possible »), plutôt que de laisser chaque run en échec. Proposition : oui, en dernier recours.
@@ -129,7 +129,7 @@ Regroupe tout ce qui a été noté « plus tard » pendant les phases 1 à 11 (l
 
 - Format des pages sur une petite machine : AVIF gardé (Q55) ; option JPEG (`--page-format`) seulement si les pauses reviennent en feuilletant sur le NAS.
 - Les deux tomes 7z de Triage X sont à reconvertir par l'utilisateur (signalés `unsupported_archive`).
-- À surveiller : test e2e « tome suivant » instable vu une fois en CI (phase 4) ; `:root:has()` sur un vrai Safari iOS.
+- À surveiller : test e2e « tome suivant » instable vu une fois en CI (phase 4), traité en 1.5f.
 - Front : registre shadcn et paquet `cn` (noté en phase 4).
 
 ## Limites connues
@@ -228,4 +228,4 @@ Décisions assumées, chacune marquée `shortcut:` dans le code avec son seuil (
 - 2026-12-08 : PWA qui ne s'ouvrait pas sans réseau sur un téléphone (signalé par l'utilisateur, hors plan) : le service worker ne servait l'interface gardée que si `navigator.onLine` était faux, or un téléphone qui capte mal ou sans données se croit en ligne ; chaque navigation passe maintenant par lui (réponse du serveur telle quelle, interface gardée si le réseau échoue ou ne répond pas en 4 s) ; antenne sans débit (requêtes qui attendent sans échouer) : après cette navigation restée sans réponse, l'API sert la copie d'un tome téléchargé ou échoue tout de suite pendant 20 s, le temps que l'application démarre hors ligne (pas de délai sur l'API elle-même, une recherche de métadonnées peut dépasser 4 s). Limite notée : un réseau qui meurt une fois l'interface ouverte fait encore attendre l'API ; version `1.4.4` (#187).
 - 2026-12-08 : genres absents (signalé par l'utilisateur, hors plan : aucun « Ecchi » dans sa bibliothèque) ; deux causes. Les genres et tags venaient de la première source seule, MangaDex en français, qui n'a pas de genre « Ecchi » (classement « suggestive ») : ils s'additionnent désormais sur toutes les sources liées, sans doublon, les tags limités aux 5 premiers par source (AniList et MangaDex seulement, 10 au plus par série) ; recalculés pour toute la bibliothèque au démarrage. Le rapprochement automatique comparait tous les noms d'un bloc : le titre alternatif « The Beach Stars » (MangaDex) égalait la suite « The!! Beach Stars » chez AniList, la série restait à confirmer ; les noms sont maintenant essayés dans l'ordre (fichiers, dossier, titres alternatifs), et la migration 0032 fait rechercher une fois les séries à confirmer (sauf Comic Vine et liens retirés). Défaut de la 1.4.4 corrigé dans le même lot (e2e des marque-pages en échec) : une navigation sans réponse en 4 s alors qu'aucune interface n'était gardée renvoyait une erreur (serveur seulement occupé, connexions prises par les images) ; elle attend maintenant le serveur, et un serveur lent avec une interface gardée ne coupe plus l'API 20 s : pendant le doute, l'API sert la copie d'un tome téléchargé tout de suite, sinon essaie le réseau 2 s, et le doute est levé dès la réponse du serveur ; version `1.4.5`.
 - 2026-12-14 : exercice de restauration (hors plan) sur une vraie sauvegarde du 2026-11-19 (schéma 20, 4 941 tomes, 937 465 pages) : la restauration échouait au commit (`FOREIGN KEY constraint failed`, 500) alors que la base était saine, donc aucune vraie base ne se restaurait. Cause : `INSERT … SELECT *` d'une table entière passe par la copie directe de SQLite (« xfer optimization »), qui ne décompte pas les enfants déjà copiés (`user_settings` avant `users`) dans le compteur des clés étrangères différées ; un `WHERE true` l'écarte. Le test ne restaurait qu'une table sans enfant. Vérifié ensuite de bout en bout : restauration en 46 s (base passée du schéma 20 au 32), puis progression, marque-page, suivi et mot de passe gardés par une seconde sauvegarde restaurée sur une instance neuve. Doc du téléversement corrigée (200 et 422 `invalid_backup`, pas 201 ni 400) ; version `1.4.6`.
-- 2026-12-14 : version `1.4.6` publiée (restauration d'une vraie sauvegarde, #189) ; plan de la 1.5 proposé : consolidation à la place de `Remote-User` (Q82 à Q87).
+- 2026-12-14 : version `1.4.6` publiée (restauration d'une vraie sauvegarde, #189) ; plan de la 1.5 validé : consolidation à la place de `Remote-User`, propositions Q82 à Q87 retenues (montée testée depuis la 1.0.0, macOS hebdomadaire en dernier recours, charge à 5 000 séries, limite du hors-ligne entre comptes gardée, Safari iOS retiré de la surveillance).
