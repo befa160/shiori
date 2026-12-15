@@ -11,7 +11,7 @@
 
 - `.github/workflows/ci.yml`: format, clippy and tests on Linux and Windows (macOS weekly and on demand: `macos.yml`); coverage; front-end build and tests; end to end; dependency audit.
 - `docs.yml`: builds this documentation and publishes it on GitHub Pages at each merge into `main`.
-- `release.yml` (on a `v*` tag): front end built once, Linux x86_64 and aarch64 binaries (musl, static), Windows x86_64, macOS aarch64 (unsigned); each binary is run and its version compared to the tag; archives and `SHA256SUMS`; `distroless/static:nonroot` Docker image amd64 + arm64 tried then pushed to `ghcr.io/befa160/shiori`. A suffixed tag (`v0.1.0-rc.1`) is a pre-release.
+- `release.yml` (on a `v*` tag): front end built once, Linux x86_64 and aarch64 binaries (musl, static), Windows x86_64, macOS aarch64 (unsigned); each binary is run and its version compared to the tag; archives and `SHA256SUMS`; `distroless/static:nonroot` Docker image amd64 + arm64 tried then pushed to `ghcr.io/befa160/shiori`. The macOS binary is built separately and added afterwards: with no free macOS machine at GitHub, the version ships without it, and re-running the failed jobs adds it. A suffixed tag (`v0.1.0-rc.1`) is a pre-release.
 
 ## Versions
 
