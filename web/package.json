@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "coverage": "vitest run --coverage",
-    "e2e": "npm run build && playwright test"
+    "e2e": "npm run build && playwright test",
+    "screens": "npm run build && node scripts/doc-screens.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.2",

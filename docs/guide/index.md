@@ -14,7 +14,7 @@ Ce guide décrit Shiori écran par écran. Pour l'installer : [démarrage rapide
 
 ## L'interface
 
-![Accueil : « Continuer la lecture », puis les étagères des bibliothèques](/screens/fr/ecran_accueil.jpg)
+![Accueil : « Continuer la lecture », « Nouveautés » et « À lire »](/screens/fr/ecran_accueil.jpg)
 
 - **Grand écran** : barre latérale (Accueil, Séries, Recherche, Collections, Statistiques, vos bibliothèques, Documentation, Téléchargés, Administration, Compte), repliable. Sur téléphone, la documentation s'ouvre depuis la page **Compte**.
 - **Téléphone et tablette en portrait** : barre d'onglets en bas (Accueil, Séries, Recherche, Compte).
@@ -28,9 +28,11 @@ Ce guide décrit Shiori écran par écran. Pour l'installer : [démarrage rapide
 
 - **Collections** : des séries regroupées par l'administrateur (« Shōnen », « À faire lire aux enfants »…), visibles de tous les comptes qui voient au moins une de leurs séries. On les ouvre depuis la barre latérale, l'étagère de l'accueil (« Tout voir ») ou les puces d'une série. L'administrateur les crée depuis la page Collections ou depuis le menu ⋮ d'une série (« Collections… » : une case par collection, et une nouvelle collection avec la série), puis les renomme ou les supprime depuis leur page ; supprimer une collection ne touche pas à ses séries.
 
+![Page d'une collection : ses séries, et les boutons Renommer et Supprimer de l'administrateur](/screens/fr/ecran_collection.jpg)
+
 Une barre ambre en bas d'une couverture montre la progression d'un tome commencé.
 
-![Page d'une série : couverture, progression, Reprendre, Modifier, Télécharger la série, Identifier, résumé et tags](/screens/fr/ecran_serie.jpg)
+![Page d'une série : couverture, progression, Reprendre, Suivre, Modifier, Télécharger la série, résumé, tags et tomes](/screens/fr/ecran_serie.jpg)
 
 ## Et ensuite
 

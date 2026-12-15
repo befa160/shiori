@@ -28,9 +28,9 @@ export function AdminPage() {
         </div>
         <CurrentScan />
       </section>
-      {/* Deux colonnes sur grand écran, chacune large d'un texte (65ch) comme les cartes. */}
-      <div className="max-w-[calc(130ch+2rem)] *:mb-8 *:break-inside-avoid xl:columns-2 xl:gap-8">
-        <section aria-labelledby="admin-accounts" className="max-w-prose space-y-3 rounded-md bg-card p-4">
+      {/* Deux colonnes dès que chacune fait 28rem (tablette en paysage), sinon une seule, sur toute la largeur. */}
+      <div className="max-w-[calc(130ch+2rem)] gap-8 [columns:2_28rem] *:mb-8 *:break-inside-avoid">
+        <section aria-labelledby="admin-accounts" className="space-y-3 rounded-md bg-card p-4">
           <h2 id="admin-accounts" className="text-lg font-semibold">
             {t('accounts.title')}
           </h2>
@@ -40,7 +40,7 @@ export function AdminPage() {
           </Button>
         </section>
         <AdminLibraries />
-        <section aria-labelledby="admin-health" className="max-w-prose space-y-3 rounded-md bg-card p-4">
+        <section aria-labelledby="admin-health" className="space-y-3 rounded-md bg-card p-4">
           <h2 id="admin-health" className="text-lg font-semibold">
             {t('health.title')}
           </h2>
@@ -49,7 +49,7 @@ export function AdminPage() {
             <Link to="/admin/health">{t('health.link')}</Link>
           </Button>
         </section>
-        <section aria-labelledby="admin-offline" className="max-w-prose space-y-3 rounded-md bg-card p-4">
+        <section aria-labelledby="admin-offline" className="space-y-3 rounded-md bg-card p-4">
           <h2 id="admin-offline" className="text-lg font-semibold">
             {t('offline.title')}
           </h2>
@@ -58,21 +58,21 @@ export function AdminPage() {
             <Link to="/downloads">{t('offline.manage')}</Link>
           </Button>
         </section>
-        <section aria-labelledby="admin-reading" className="max-w-prose space-y-3 rounded-md bg-card p-4">
+        <section aria-labelledby="admin-reading" className="space-y-3 rounded-md bg-card p-4">
           <h2 id="admin-reading" className="text-lg font-semibold">
             {t('admin.reading')}
           </h2>
           <PageTurnSetting scope="instance" />
         </section>
         <AdminMetadata />
-        <section aria-labelledby="admin-language" className="max-w-prose space-y-3 rounded-md bg-card p-4">
+        <section aria-labelledby="admin-language" className="space-y-3 rounded-md bg-card p-4">
           <h2 id="admin-language" className="text-lg font-semibold">
             {t('admin.language')}
           </h2>
           <p className="text-sm text-muted-foreground">{t('admin.languageHelp')}</p>
           <LanguageSelect scope="instance" label={t('admin.language')} />
         </section>
-        <section aria-labelledby="admin-theme" className="max-w-prose space-y-3 rounded-md bg-card p-4">
+        <section aria-labelledby="admin-theme" className="space-y-3 rounded-md bg-card p-4">
           <h2 id="admin-theme" className="text-lg font-semibold">
             {t('admin.theme')}
           </h2>

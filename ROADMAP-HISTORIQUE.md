@@ -1719,6 +1719,60 @@ Bilan :
 - Reste à faire par l'utilisateur : essayer Comic Vine avec sa clé (recherche, « Utiliser sa couverture » : formats non vérifiés faute de clé), une invitation depuis un téléphone, et la première identification MangaUpdates sur le NAS (une à deux heures).
 
 
+## Version 1.5 : consolidation (plan validé le 2026-12-14, terminée le 2026-12-15)
+
+Aucune fonction nouvelle : vérifier que ce qui existe tient sur de vraies données, sur la durée et sur une plus grande bibliothèque. Point de départ : l'exercice de restauration du 2026-12-14, qui a trouvé la restauration d'une vraie base en panne alors que tous les tests passaient (1.4.6, #189). Ce qui reste fragile se trouve donc là où les tests utilisent des données trop petites ou trop propres.
+
+| Lot | Contenu | Taille | Branche |
+|---|---|---|---|
+| 1.5a ✅ | Montée d'une vieille base, testée | S | `test/` |
+| 1.5b ✅ | CI macOS qui ne démarre plus | S | `ci/` |
+| 1.5c ✅ | Audit du service worker et du hors-ligne | S à M | `fix/` |
+| 1.5d ✅ | Charge : 5 000 séries | S | `fix/` (`1.4.8`) |
+| 1.5e ✅ | Revue des 20 `shortcut:` | S | `docs/`, `fix/` si un seuil est atteint |
+| 1.5f ✅ | Restes : e2e instable, captures de la documentation | S | `feat/` (`1.5.0`) |
+
+**1.5a. Montée d'une vieille base.** La promesse de compatibilité (`docs/installation`) dit que la base se met à jour sans perte ; aujourd'hui, chaque migration est testée seule, et le chemin complet d'une vieille base ne l'est que pour la dernière migration (`previous_version`, à recaler à chaque nouvelle migration).
+- Test d'intégration dans `shiori-db` : une base construite avec les seules migrations de la 1.0.0 (0001 à 0022 : `Migrator` dont la liste est coupée à la version voulue), remplie en SQL brut d'au moins une ligne par table (compte avec réglages, TOTP, jeton, bibliothèque, série, tome, pages, progression, sources, sessions), puis `Db::open_backing_up` : sauvegarde `shiori-avant-…` faite, `foreign_key_check` vide, chaque ligne retrouvée.
+- Même base passée par `Db::restore` dans une base à jour (le cas de #189 avec toutes les tables, pas seulement les comptes).
+- Remplace le recalage manuel de `previous_version` (plus rien à retoucher à chaque migration).
+
+**1.5b. CI macOS.** `backend (macos-latest)` est annulé à chaque run depuis le 2026-12-07 : aucun runner ne le prend, il attend 15 min puis s'arrête, et le run entier passe en échec (`continue-on-error` ne couvre pas une annulation). Le build `aarch64-apple-darwin` de la release, lui, trouve un runner. Chercher la cause (étiquette `macos-latest` qui change d'image, file d'attente, concurrence avec un autre job), puis épingler une étiquette qui démarre. Si rien ne démarre de façon fiable : Q84.
+
+**1.5c. Service worker et hors-ligne** (`web/public/sw.js`, `web/src/offline/`). C'est la partie qui a cassé deux fois en usage réel (1.4.4, 1.4.5).
+- Review Ponytail ciblée, sur le code lié et pas seulement sur le dernier diff : délais de navigation et d'API, levée du doute, copies par compte, limites des caches.
+- Limite connue à traiter : un réseau qui meurt une fois l'interface ouverte fait encore attendre l'API. Piste : appliquer la même règle (copie d'un tome téléchargé tout de suite, sinon réseau 2 s) dès qu'une requête d'API reste sans réponse, et pas seulement après une navigation.
+- Scénarios e2e (`pwa.spec.ts`) pour chaque cas : sans réseau, réseau qui ne répond pas, serveur lent, réseau qui revient.
+- Limite gardée sauf avis contraire (Q86) : hors ligne, le service worker sert un tome téléchargé par un autre compte à qui connaît son adresse.
+
+**1.5d. Charge.** La vraie bibliothèque compte 246 séries et 4 941 tomes ; les seuils (liste des séries sans pagination, index alphabétique, mémoire des vignettes) n'ont jamais été mesurés plus haut.
+- Script de génération (dans `shiori-testkit`, hors CI) : une bibliothèque de N séries de tomes minuscules, aux noms variés (longs, accents, nombres).
+- Mesures à 1 000, 5 000 et 20 000 séries (cible : Q85) : durée du scan complet, taille et durée de `/api/series`, rendu de l'accueil et de la liste des séries sous Playwright avec un processeur ralenti 4× (proche de la Tab A9), mémoire du serveur.
+- Résultat noté dans « Limites connues » avec le seuil mesuré. Pagination seulement si la cible est dépassée (elle reste « sur déclencheur » sinon).
+
+**1.5e. Revue des `shortcut:`.** Pour chacun des 20 : le seuil est-il approché par la vraie bibliothèque ? À vérifier sur la base réelle (copie) : chiffres pleine chasse et accents non ASCII dans les noms (`NOCASE`), noms non UTF-8, PDF lus en mémoire (taille du plus gros). Tableau dans « Limites connues » (raccourci, seuil, valeur réelle) ; correction seulement d'un seuil atteint.
+
+**1.5f. Restes.** Test e2e qui a échoué une fois le 2026-12-08 (et « tome suivant », vu en phase 4) : le relancer en boucle (`--repeat-each`) pour trouver l'instable et le corriger ; captures de la documentation refaites avec les fonctions des 1.3 et 1.4 (nouveautés, « À lire », collections, invitations, séries incomplètes), en français et en anglais ; `:root:has()` sur Safari iOS : voir Q87.
+
+**Versions.** Les lots `test/`, `ci/` et `docs/` ne changent pas le comportement livré et ne montent pas la version. Un lot `fix/` monte le correctif (`1.4.7`, …) ; `1.5.0` est posée au dernier lot, avec le bilan dans l'historique.
+
+**Questions** (toutes validées le 2026-12-14, propositions retenues).
+- **Q82.** La 1.5 devient la consolidation, et `Remote-User` repart dans le backlog « plus tard » (inutile chez toi). Proposition : oui.
+- **Q83.** Plus vieille base dont la montée est testée : celle de la `1.0.0` (migration 22), date de la promesse de compatibilité. Une base d'avant la V1 (0.x) reste montée sans test dédié. Proposition : 1.0.0.
+- **Q84.** Si aucune étiquette macOS ne démarre de façon fiable : passer le job en `workflow_dispatch` et une fois par semaine (le principe 9 dit « si possible »), plutôt que de laisser chaque run en échec. Proposition : oui, en dernier recours.
+- **Q85.** Taille cible de la mesure de charge : 5 000 séries (vingt fois la bibliothèque réelle) ; 20 000 seulement pour situer le seuil. Proposition : 5 000.
+- **Q86.** Tome téléchargé d'un autre compte servi hors ligne à qui connaît son adresse : garder la limite (appareil partagé rare, pages déjà sur l'appareil) ou fermer l'accès (vérifier le compte dans le service worker, plus de code). Proposition : garder.
+- **Q87.** Safari iOS (`:root:has()`) : aucun appareil Apple chez toi. Proposition : retirer de la liste à surveiller, et revenir si un utilisateur d'iPhone signale un défaut.
+
+**Bilan.**
+- 1.5a (#191) : une base de la 1.0.0 remplie table par table monte sans perte, et sa sauvegarde se restaure ; plus de recalage manuel.
+- 1.5b (#192, puis #196) : aucun runner macOS fiable (manque de capacité chez GitHub) ; contrôle hebdomadaire dans `macos.yml`. La publication de la 1.4.8 en est restée bloquée : elle n'attend plus macOS.
+- 1.5c (#193, `1.4.7`, complété par la `1.4.8`) : un tome téléchargé se lit quand le réseau ne répond plus, même écran tourné.
+- 1.5d (#194, `1.4.8`) : serveur à l'aise à 5 000 séries ; la page « Séries » ne l'était pas (102 à 122 s sur un processeur ralenti 4×, 4 à 5 s depuis). Défilement essayé par l'utilisateur sur la Tab A9.
+- 1.5e (#195) : aucun des 21 raccourcis n'atteint son seuil (tableau dans « Limites connues »).
+- 1.5f : les deux tests instables avaient une vraie cause. « Tome suivant » (reproduit par un test unitaire, pas retrouvé en 55 essais e2e ; même symptôme que l'échec d'origine) : en fin de tome, la flèche ne faisait rien tant que la fiche de la série n'était pas arrivée ; elle montre maintenant les commandes, et le bouton vient ensuite. « Marque-pages » (2026-12-08, `ERR_FAILED`) : navigation de plus de 4 s derrière des images, sans copie de l'interface ; déjà corrigé en `1.4.5`. Captures de la documentation refaites par `npm run screens` sur une bibliothèque inventée, sans couverture protégée ni nom de compte.
+- Leçon : les défauts trouvés (restauration, réseau mort, écran tourné, fin de tome) venaient tous de conditions que les tests ne reproduisaient pas : vraies données, réseau lent, échecs de CI. Un échec « instable » se lit dans sa trace avant d'être relancé.
+
 ## Fonctionnalités ajoutées en cours de route
 
 ### Menu d'administration des scans (demandé le 2026-11-11)

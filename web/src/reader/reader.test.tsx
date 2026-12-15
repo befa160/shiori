@@ -364,7 +364,7 @@ describe('progression, réglages de la série, tome suivant', () => {
     ...series,
     volumes: [...series.volumes, { ...series.volumes[0], volume_id: NEXT, number: 17, file_name: 'Toriko T17.cbz' }],
   }
-  function serve(over: Partial<VolumeDetail> = {}, extra: Record<string, () => Response> = {}) {
+  function serve(over: Partial<VolumeDetail> = {}, extra: Record<string, () => Response | Promise<Response>> = {}) {
     return mockApi({
       [`/api/volumes/${VOLUME}`]: () => json({ ...volume('ltr'), ...over }),
       [`/api/volumes/${VOLUME}/pages`]: () => json([page(1), page(2, 'broken'), page(3)]),
@@ -566,6 +566,20 @@ describe('progression, réglages de la série, tome suivant', () => {
     expect(toolbar).not.toHaveClass('invisible')
     await userEvent.click(within(toolbar).getByRole('link', { name: 'Tome suivant' }))
     expect(router.state.location.pathname).toBe(`/read/${NEXT}`)
+  })
+
+  it('après la dernière page, les commandes s’ouvrent même si la série n’est pas encore connue', async () => {
+    let answer = () => {}
+    const late = new Promise<Response>((done) => (answer = () => done(json(twoVolumes))))
+    serve({}, { '/api/series/7': () => late })
+    renderAt(`/read/${VOLUME}?page=p3`)
+    await screen.findByRole('img', { name: 'Page 3 sur 3' })
+    await userEvent.keyboard('{ArrowRight}')
+    const toolbar = screen.getByRole('toolbar')
+    expect(toolbar).not.toHaveClass('invisible')
+    expect(within(toolbar).queryByRole('link', { name: 'Tome suivant' })).toBeNull()
+    answer()
+    expect(await within(toolbar).findByRole('link', { name: 'Tome suivant' })).toHaveAttribute('href', `/read/${NEXT}`)
   })
 
   it('un tome suivant en erreur reste proposé, mais signalé', async () => {

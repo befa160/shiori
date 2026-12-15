@@ -30,7 +30,7 @@ export function AdminStorage() {
   if (!storage.data) return null
   const paths = { database: storage.data.database, cache: storage.data.cache, backupDir: backups.data?.dir }
   return (
-    <section aria-labelledby="admin-storage" className="max-w-prose space-y-3 rounded-md bg-card p-4">
+    <section aria-labelledby="admin-storage" className="space-y-3 rounded-md bg-card p-4">
       <h2 id="admin-storage" className="text-lg font-semibold">
         {t('admin.storage')}
       </h2>

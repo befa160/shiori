@@ -49,7 +49,7 @@ export function AdminLibraries() {
           {t('admin.add')}
         </Button>
       </div>
-      <div className="max-w-prose space-y-3 rounded-md bg-card p-4">
+      <div className="space-y-3 rounded-md bg-card p-4">
         <p id={watchHelp} className="text-sm text-muted-foreground">
           {t('admin.watchHelp')}
         </p>

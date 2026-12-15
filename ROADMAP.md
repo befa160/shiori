@@ -30,54 +30,11 @@ Légende : ✅ fait · 🚧 en cours · ⏳ à faire · ❓ décision attendue.
 
 ---
 
-## Prochaine phase : 1.5, consolidation (🚧 plan validé le 2026-12-14)
+## Prochaine phase : OPDS (plan à écrire)
 
-La 1.4 est terminée : invitations (#159, #160), MangaUpdates (#161), Comic Vine (#162), séries incomplètes (#163), actualisation périodique (#164) ; plan et bilan dans l'historique. Version `1.4.8` (page « Séries » rapide avec des milliers de séries ; tome téléchargé lisible écran tourné quand le réseau ne répond plus ; `1.4.7` : tome téléchargé lisible quand le réseau meurt une fois l'interface ouverte ; `1.4.6` : restauration d'une vraie sauvegarde, trouvée en panne par un exercice de restauration ; `1.4.5` : genres de toutes les sources et rapprochement par ordre des noms ; `1.4.4` : PWA qui s'ouvre sans réseau quand le téléphone se croit en ligne, #187 ; `1.4.3` : administration et compte sur deux colonnes sur PC, #186 ; mises à jour de dépendances, #181 à #184 ; `1.4.2` : synopsis Wikipédia, doubles couvertures, correctifs de l'audit Ponytail et dépendances, #173 à #179 ; `1.4.1` : index alphabétique, #166) ; prochaine étape : la 1.5 ci-dessous.
+La 1.5 (consolidation) est terminée : plan et bilan dans l'historique. Version `1.5.0` (fin de la consolidation : le tome suivant est toujours proposé en fin de tome ; `1.4.8` : page « Séries » rapide avec des milliers de séries ; tome téléchargé lisible écran tourné quand le réseau ne répond plus ; `1.4.7` : tome téléchargé lisible quand le réseau meurt une fois l'interface ouverte ; `1.4.6` : restauration d'une vraie sauvegarde, trouvée en panne par un exercice de restauration ; `1.4.5` : genres de toutes les sources et rapprochement par ordre des noms ; `1.4.4` : PWA qui s'ouvre sans réseau quand le téléphone se croit en ligne, #187 ; `1.4.3` : administration et compte sur deux colonnes sur PC, #186 ; mises à jour de dépendances, #181 à #184 ; `1.4.2` : synopsis Wikipédia, doubles couvertures, correctifs de l'audit Ponytail et dépendances, #173 à #179 ; `1.4.1` : index alphabétique, #166) ; prochaine étape : OPDS.
 
-Aucune fonction nouvelle : vérifier que ce qui existe tient sur de vraies données, sur la durée et sur une plus grande bibliothèque. Point de départ : l'exercice de restauration du 2026-12-14, qui a trouvé la restauration d'une vraie base en panne alors que tous les tests passaient (1.4.6, #189). Ce qui reste fragile se trouve donc là où les tests utilisent des données trop petites ou trop propres.
-
-| Lot | Contenu | Taille | Branche |
-|---|---|---|---|
-| 1.5a ✅ | Montée d'une vieille base, testée | S | `test/` |
-| 1.5b ✅ | CI macOS qui ne démarre plus | S | `ci/` |
-| 1.5c ✅ | Audit du service worker et du hors-ligne | S à M | `fix/` |
-| 1.5d ✅ | Charge : 5 000 séries | S | `fix/` (`1.4.8`) |
-| 1.5e ✅ | Revue des 20 `shortcut:` | S | `docs/`, `fix/` si un seuil est atteint |
-| 1.5f | Restes : e2e instable, captures de la documentation | S | `test/`, `docs/` |
-
-**1.5a. Montée d'une vieille base.** La promesse de compatibilité (`docs/installation`) dit que la base se met à jour sans perte ; aujourd'hui, chaque migration est testée seule, et le chemin complet d'une vieille base ne l'est que pour la dernière migration (`previous_version`, à recaler à chaque nouvelle migration).
-- Test d'intégration dans `shiori-db` : une base construite avec les seules migrations de la 1.0.0 (0001 à 0022 : `Migrator` dont la liste est coupée à la version voulue), remplie en SQL brut d'au moins une ligne par table (compte avec réglages, TOTP, jeton, bibliothèque, série, tome, pages, progression, sources, sessions), puis `Db::open_backing_up` : sauvegarde `shiori-avant-…` faite, `foreign_key_check` vide, chaque ligne retrouvée.
-- Même base passée par `Db::restore` dans une base à jour (le cas de #189 avec toutes les tables, pas seulement les comptes).
-- Remplace le recalage manuel de `previous_version` (plus rien à retoucher à chaque migration).
-
-**1.5b. CI macOS.** `backend (macos-latest)` est annulé à chaque run depuis le 2026-12-07 : aucun runner ne le prend, il attend 15 min puis s'arrête, et le run entier passe en échec (`continue-on-error` ne couvre pas une annulation). Le build `aarch64-apple-darwin` de la release, lui, trouve un runner. Chercher la cause (étiquette `macos-latest` qui change d'image, file d'attente, concurrence avec un autre job), puis épingler une étiquette qui démarre. Si rien ne démarre de façon fiable : Q84.
-
-**1.5c. Service worker et hors-ligne** (`web/public/sw.js`, `web/src/offline/`). C'est la partie qui a cassé deux fois en usage réel (1.4.4, 1.4.5).
-- Review Ponytail ciblée, sur le code lié et pas seulement sur le dernier diff : délais de navigation et d'API, levée du doute, copies par compte, limites des caches.
-- Limite connue à traiter : un réseau qui meurt une fois l'interface ouverte fait encore attendre l'API. Piste : appliquer la même règle (copie d'un tome téléchargé tout de suite, sinon réseau 2 s) dès qu'une requête d'API reste sans réponse, et pas seulement après une navigation.
-- Scénarios e2e (`pwa.spec.ts`) pour chaque cas : sans réseau, réseau qui ne répond pas, serveur lent, réseau qui revient.
-- Limite gardée sauf avis contraire (Q86) : hors ligne, le service worker sert un tome téléchargé par un autre compte à qui connaît son adresse.
-
-**1.5d. Charge.** La vraie bibliothèque compte 246 séries et 4 941 tomes ; les seuils (liste des séries sans pagination, index alphabétique, mémoire des vignettes) n'ont jamais été mesurés plus haut.
-- Script de génération (dans `shiori-testkit`, hors CI) : une bibliothèque de N séries de tomes minuscules, aux noms variés (longs, accents, nombres).
-- Mesures à 1 000, 5 000 et 20 000 séries (cible : Q85) : durée du scan complet, taille et durée de `/api/series`, rendu de l'accueil et de la liste des séries sous Playwright avec un processeur ralenti 4× (proche de la Tab A9), mémoire du serveur.
-- Résultat noté dans « Limites connues » avec le seuil mesuré. Pagination seulement si la cible est dépassée (elle reste « sur déclencheur » sinon).
-
-**1.5e. Revue des `shortcut:`.** Pour chacun des 20 : le seuil est-il approché par la vraie bibliothèque ? À vérifier sur la base réelle (copie) : chiffres pleine chasse et accents non ASCII dans les noms (`NOCASE`), noms non UTF-8, PDF lus en mémoire (taille du plus gros). Tableau dans « Limites connues » (raccourci, seuil, valeur réelle) ; correction seulement d'un seuil atteint.
-
-**1.5f. Restes.** Test e2e qui a échoué une fois le 2026-12-08 (et « tome suivant », vu en phase 4) : le relancer en boucle (`--repeat-each`) pour trouver l'instable et le corriger ; captures de la documentation refaites avec les fonctions des 1.3 et 1.4 (nouveautés, « À lire », collections, invitations, séries incomplètes), en français et en anglais ; `:root:has()` sur Safari iOS : voir Q87.
-
-**Versions.** Les lots `test/`, `ci/` et `docs/` ne changent pas le comportement livré et ne montent pas la version. Un lot `fix/` monte le correctif (`1.4.7`, …) ; `1.5.0` est posée au dernier lot, avec le bilan dans l'historique.
-
-**Questions** (toutes validées le 2026-12-14, propositions retenues).
-- **Q82.** La 1.5 devient la consolidation, et `Remote-User` repart dans le backlog « plus tard » (inutile chez toi). Proposition : oui.
-- **Q83.** Plus vieille base dont la montée est testée : celle de la `1.0.0` (migration 22), date de la promesse de compatibilité. Une base d'avant la V1 (0.x) reste montée sans test dédié. Proposition : 1.0.0.
-- **Q84.** Si aucune étiquette macOS ne démarre de façon fiable : passer le job en `workflow_dispatch` et une fois par semaine (le principe 9 dit « si possible »), plutôt que de laisser chaque run en échec. Proposition : oui, en dernier recours.
-- **Q85.** Taille cible de la mesure de charge : 5 000 séries (vingt fois la bibliothèque réelle) ; 20 000 seulement pour situer le seuil. Proposition : 5 000.
-- **Q86.** Tome téléchargé d'un autre compte servi hors ligne à qui connaît son adresse : garder la limite (appareil partagé rare, pages déjà sur l'appareil) ou fermer l'accès (vérifier le compte dans le service worker, plus de code). Proposition : garder.
-- **Q87.** Safari iOS (`:root:has()`) : aucun appareil Apple chez toi. Proposition : retirer de la liste à surveiller, et revenir si un utilisateur d'iPhone signale un défaut.
-
-Après la 1.5 : OPDS (backlog, « plus tard »).
+OPDS : lire la bibliothèque et enregistrer la progression depuis une autre application, sur les jetons d'API ; points relevés dans le backlog (« Accès et comptes »). Plan détaillé à valider avant de coder.
 
 ## Planning après la V1
 
@@ -89,13 +46,13 @@ Le backlog ci-dessous, rangé par version (S : une PR, M : 2 ou 3 PR, L : une ph
 | 1.2 ✅ | Lecteur : luminosité, marque-pages ; édition d'un tome dans l'interface | S + S + M |
 | 1.3 ✅ | Nouveautés suivies ; liste « À lire » par compte ; collections partagées (relations entre séries retirées) | M + S + M |
 | 1.4 ✅ | Liens d'invitation ; sources MangaUpdates et Comic Vine ; séries incomplètes ; actualisation périodique des fiches | M + M + M + S |
-| 1.5 | Consolidation : montée d'une vieille base, CI macOS, service worker, charge, revue des `shortcut:` (plan ci-dessus) | S × 5 + S à M |
-| plus tard | OPDS (lecture et progression, sur les jetons d'API) | M |
+| 1.5 ✅ | Consolidation : montée d'une vieille base, CI macOS, service worker, charge, revue des `shortcut:`, tests instables, captures de la documentation | S × 5 + S à M |
+| suivante | OPDS (lecture et progression, sur les jetons d'API) | M |
 | plus tard | En-tête `Remote-User` (pour les autres installations, inutile ici) | S |
 
 Sur déclencheur, sans version : pagination de la liste des séries (quelques milliers de séries), option JPEG des pages (pauses sur le NAS), signature Windows et macOS (décision de budget), application native (essai Android abandonné en 1.1 : il faudrait faire passer le corps des requêtes par un script injecté, voir l'historique), icône dans la zone de notification.
 
-Entretien courant, sans phase : la routine cloud du mardi (10 h, heure d'hiver) regroupe les PR Dependabot dans une PR vérifiée ; une release corrective (`1.0.x`) suit quand elle apporte quelque chose ; le reste (Triage X, e2e instable, registre shadcn) se fait au fil des lots.
+Entretien courant, sans phase : la routine cloud du mardi (10 h, heure d'hiver) regroupe les PR Dependabot dans une PR vérifiée ; une release corrective (`1.0.x`) suit quand elle apporte quelque chose ; le reste (Triage X, registre shadcn) se fait au fil des lots.
 
 ## Backlog : idées et demandes (sans ordre, sauf mention)
 
@@ -129,7 +86,6 @@ Regroupe tout ce qui a été noté « plus tard » pendant les phases 1 à 11 (l
 
 - Format des pages sur une petite machine : AVIF gardé (Q55) ; option JPEG (`--page-format`) seulement si les pauses reviennent en feuilletant sur le NAS.
 - Les deux tomes 7z de Triage X sont à reconvertir par l'utilisateur (signalés `unsupported_archive`).
-- À surveiller : test e2e « tome suivant » instable vu une fois en CI (phase 4), traité en 1.5f.
 - Front : registre shadcn et paquet `cn` (noté en phase 4).
 
 ## Limites connues
@@ -256,3 +212,4 @@ Sans raccourci dans le code : CBR multivolume refusé ; pages AVIF d'origine jam
 - 2026-12-15 : la CI de la 1.5d a révélé un reste du défaut corrigé en `1.4.7` : un tome téléchargé est gardé à la taille de l'écran en portrait ; écran tourné, le lecteur demande une autre taille, et sur un réseau qui ne répond plus la page restait vide. `sw.js` sert maintenant la copie téléchargée après 2 s sans réponse (tout de suite si le réseau est déjà mis en doute). Le scénario e2e tourne l'écran et échoue sans la correction.
 - 2026-12-15 : revue des `shortcut:` (1.5e) sur une copie de la vraie base : aucun des 21 seuils n'est atteint, donc aucun code changé ; tableau dans « Limites connues ». Deux commentaires corrigés : la taille du cache de lecture (jusqu'à 1 Go, pas 250 Mo) et le résumé replié (bouton parfois inutile, jamais de texte coupé).
 - 2026-12-15 : publication sans dépendre de macOS (demande de l'utilisateur) : la `1.4.8` est restée bloquée, le job macOS de `release.yml` ayant été annulé après 15 min sans runner. Il est maintenant à part, seulement sur un tag ; release et image Docker ne l'attendent plus, et `publish-macos` ajoute le binaire (attestation, `SHA256SUMS`) quand une machine s'est présentée. Hors tag, `macos.yml` (hebdomadaire) reste le contrôle.
+- 2026-12-15 : 1.5f, dernier lot de la consolidation : causes des deux tests e2e instables trouvées (trace de la CI, lecture du code), défaut de fin de tome corrigé, captures de la documentation générées (`npm run screens`, à la largeur de la tablette) ; cartes de Compte et Administration sur toute la largeur, deux colonnes dès la tablette en paysage ; version `1.5.0`.

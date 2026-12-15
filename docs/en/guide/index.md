@@ -14,7 +14,7 @@ This guide describes Shiori screen by screen. To install it: [quick start](/en/i
 
 ## The interface
 
-![Home: “Continue reading”, then the library shelves](/screens/en/ecran_accueil.jpg)
+![Home: “Continue reading”, “New volumes” and “To read”](/screens/en/ecran_accueil.jpg)
 
 - **Large screens**: a collapsible sidebar (Home, Series, Search, Collections, Statistics, your libraries, Documentation, Downloads, Administration, Account). On phones, the documentation opens from the **Account** page.
 - **Phones and tablets in portrait**: a tab bar at the bottom (Home, Series, Search, Account).
@@ -28,9 +28,11 @@ This guide describes Shiori screen by screen. To install it: [quick start](/en/i
 
 - **Collections**: series grouped by the administrator ("Shōnen", "For the kids"…), visible to every account that can see at least one of their series. Open them from the sidebar, the home shelf ("See all") or a series' chips. The administrator creates them from the Collections page or from a series' ⋮ menu ("Collections…": one box per collection, plus a new collection with the series), then renames or deletes them from their page; deleting a collection does not touch its series.
 
+![Collection page: its series, and the administrator's Rename and Delete buttons](/screens/en/ecran_collection.jpg)
+
 An amber bar at the bottom of a cover shows the progress of a volume in progress.
 
-![Series page: cover, progress, Resume, Edit, Download series, Identify, summary and tags](/screens/en/ecran_serie.jpg)
+![Series page: cover, progress, Resume, Follow, Edit, Download series, summary, tags and volumes](/screens/en/ecran_serie.jpg)
 
 ## Next
 

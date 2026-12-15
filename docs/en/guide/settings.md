@@ -26,6 +26,6 @@ Shiori backs up its database every day (the 7 most recent kept), before each upd
 
 ## Current limits
 
-- Accounts are created by the administrator only: no invitation link yet, nor sign-in delegated to an authentication proxy (`Remote-User` header).
+- Accounts are opened by the administrator or through an [invitation link](/en/guide/accounts#creating-accounts): no open sign-up, nor sign-in delegated to an authentication proxy (`Remote-User` header).
 - One address per app installation: to use the local address at home and the public one elsewhere, see [local DNS](/en/installation/network#the-same-address-at-home-and-away).
 - Web metadata comes from AniList, MangaDex, Wikipedia, MangaUpdates and Comic Vine only.

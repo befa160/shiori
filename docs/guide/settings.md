@@ -26,6 +26,6 @@ Shiori sauvegarde sa base chaque jour (les 7 plus récentes gardées), avant cha
 
 ## Limites actuelles
 
-- Les comptes se créent par l'administrateur seulement : pas encore de lien d'invitation, ni de connexion déléguée à un proxy d'authentification (en-tête `Remote-User`).
+- Les comptes s'ouvrent par l'administrateur ou par un [lien d'invitation](/guide/accounts#creer-les-comptes) : pas d'inscription libre, ni de connexion déléguée à un proxy d'authentification (en-tête `Remote-User`).
 - Une seule adresse par installation de l'application : pour passer par l'adresse locale à la maison et l'adresse publique ailleurs, voir le [DNS local](/installation/network#la-meme-adresse-a-la-maison-et-dehors).
 - Les métadonnées web viennent d'AniList, de MangaDex, de Wikipédia, de MangaUpdates et de Comic Vine seulement.
