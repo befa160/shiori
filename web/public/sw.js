@@ -52,17 +52,21 @@ self.addEventListener('fetch', (event) => {
 })
 
 /** Page déjà vue ou téléchargée, sinon le réseau ; sans réseau, la même page dans une autre
- * taille (l'écran a tourné, double page) : toujours la bonne page, jamais une autre. */
+ * taille (l'écran a tourné, double page) : toujours la bonne page, jamais une autre. Un réseau qui
+ * ne répond pas a le même délai que l'API, sans être mis en doute : un rendu peut être long. */
 async function image(request) {
   // Téléchargement d'un tome (`no-store`) : il garde lui-même ses pages, pas en double ici.
   if (request.cache === 'no-store') return fetch(request)
   const offline = await caches.open(OFFLINE)
   const kept = await offline.match(request)
   if (kept) return kept
+  const other = await offline.match(request, { ignoreSearch: true })
+  if (other && Date.now() < doubtUntil) return other
   try {
-    return await cacheFirst(request, IMAGES, MAX_IMAGES)
+    const page = cacheFirst(request, IMAGES, MAX_IMAGES)
+    return await (other ? within(page, DOUBT_API_TIMEOUT_MS) : page)
   } catch (error) {
-    const any = (await offline.match(request, { ignoreSearch: true })) ?? (await caches.match(request, { ignoreSearch: true }))
+    const any = other ?? (await caches.match(request, { ignoreSearch: true }))
     if (any) return any
     throw error
   }
