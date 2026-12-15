@@ -5,6 +5,7 @@
 - **Rust** : tests unitaires dans des fichiers voisins (`src/foo.rs` déclare `#[cfg(test)] mod tests;` → `src/foo/tests.rs`), tests d'intégration dans `tests/` (vrai serveur, vraie base), fixtures générées par `shiori-testkit` ; `cargo clippy -D warnings`, `cargo fmt`.
 - **Web** : Vitest + Testing Library (jsdom), oxlint, vérification de types au build.
 - **Bout en bout** : Playwright dans Chromium contre un `shiori serve` de debug sur une bibliothèque générée : invariant de lecture page par page dans chaque mode, reprise, tome suivant, parcours complet, métadonnées, PWA et hors-ligne, captures aux quatre tailles (390×844, 800×1280, 1280×800, 1440×900).
+- **Captures de cette documentation** : `npm run screens` (dans `web/`) les refait en français et en anglais sur une bibliothèque de démonstration inventée, sauf l'installation et la fenêtre Identifier.
 - **Couverture** : au moins **80 % des lignes et des branches**, Rust (`cargo-llvm-cov`, nightly figé) et web (Vitest v8), mesurée sur le code de production ; la CI échoue en dessous.
 
 ## CI

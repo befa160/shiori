@@ -34,6 +34,7 @@ Front (depuis `web/`) :
 - Build (inclut la vérification de types) : `npm run build`
 - Lint : `npm run lint` (oxlint)
 - Bout en bout : `npm run e2e` (build du front, puis Playwright contre un `shiori serve` de debug sur une base et une bibliothèque générées dans `e2e/.data` ; une fois : `npx playwright install chromium`)
+- Captures de la documentation : `npm run screens` (bibliothèque inventée, français et anglais ; à relancer quand un écran montré dans le guide change)
 
 Documentation (depuis `docs/`, VitePress, publiée sur <https://befa160.github.io/shiori/> par `docs.yml`) :
 

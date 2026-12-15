@@ -50,6 +50,8 @@ Shiori compare le **nombre officiel de tomes** d'une série aux tomes que vous a
 - Une série **terminée** à qui il manque des tomes est **incomplète** : le filtre « Incomplète (tomes manquants) » de la liste des séries les montre.
 - Une fiche liée avant la 1.4 n'a pas encore le nombre de tomes : « Actualiser » (fenêtre Identifier) le récupère, ou l'actualisation périodique ci-dessous.
 
+![Page d'une série incomplète : 5 tomes sur 9, tomes manquants 3, 6–7 et 9](/screens/fr/ecran_incomplete.jpg)
+
 ## Couverture
 
 La couverture d'une série est la première page de son premier tome, ou celle que vous choisissez : n'importe quelle page, ou la couverture d'une source (gardée par le serveur). Sans couverture, Shiori en dessine une avec le titre et l'auteur.

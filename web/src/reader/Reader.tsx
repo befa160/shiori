@@ -229,8 +229,9 @@ function Pages({
   useSaveProgress(volumeId, last.id)
 
   const go = (move: Move | number) => {
-    // Au-delà de la dernière page : les commandes, avec le bouton du tome suivant.
-    if (move === 'next' && atEnd && next) return setChrome(true)
+    // Au-delà de la dernière page : les commandes, avec le bouton du tome suivant (s'il y en a un,
+    // dès que la série est connue : elle peut arriver après les images).
+    if (move === 'next' && atEnd) return setChrome(true)
     const target = typeof move === 'number' ? move : moveIndex(index, move, views.length)
     if (target !== index) setParams(viewParams(views[target]), { replace: true })
   }

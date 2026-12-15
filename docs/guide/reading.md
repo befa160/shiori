@@ -4,7 +4,7 @@
 
 Le lecteur occupe tout l'écran. Les commandes s'affichent d'un **tap au centre** (ou avec Tab au clavier).
 
-![Lecteur plein écran, commandes affichées : retour, titre, Affichage et curseur des pages](/screens/fr/ecran_lecteur.jpg)
+![Lecteur plein écran, commandes affichées : retour, titre, marque-pages, Affichage et curseur des pages](/screens/fr/ecran_lecteur.jpg)
 
 | Geste | Effet |
 |---|---|
@@ -22,7 +22,7 @@ Le panneau **Affichage** règle, pour la série :
 
 Il règle aussi la **luminosité** des pages (de 30 % à 100 %), pour lire le soir : un voile assombrit les pages, pas les commandes. Elle est retenue par appareil, pas pour la série ni pour le compte : la tablette du soir garde son réglage sans toucher à celui du téléphone.
 
-![Panneau Affichage du lecteur : sens de lecture, tourner les pages, disposition, doubles pages](/screens/fr/ecran_lecteur_affichage.jpg)
+![Panneau Affichage du lecteur : sens de lecture, tourner les pages, disposition, doubles pages, luminosité](/screens/fr/ecran_lecteur_affichage.jpg)
 
 La page lue est enregistrée sur le serveur et suit d'un appareil à l'autre. En fin de tome, Shiori propose le tome suivant ; s'il est en erreur au dernier scan, le bouton le dit (« Tome suivant (en erreur) »), et le tome affiche ses pages illisibles en erreur.
 
@@ -46,7 +46,7 @@ Un tome peut être **gardé sur l'appareil** pour lire sans réseau. Depuis la p
 - Un téléchargement interrompu (application fermée) reprend au lancement suivant ; une coupure de réseau l'arrête, à relancer.
 - Installez l'application **depuis le navigateur où vous lisez, à l'adresse habituelle**, et ouvrez-la une fois en ligne avant de partir. Une autre adresse ou un autre navigateur (Samsung Internet au lieu de Chrome, par exemple), c'est une autre application, avec son propre stockage. Si la lecture hors ligne ne peut pas marcher sur cette installation, **Tomes téléchargés** le dit et le téléchargement est refusé.
 
-![Page Tomes téléchargés : place utilisée, téléchargement en cours et tome gardé](/screens/fr/ecran_telecharges.jpg)
+![Page Tomes téléchargés : place utilisée et tome gardé](/screens/fr/ecran_telecharges.jpg)
 
 Hors téléchargements, l'application garde aussi les pages déjà vues : revenir en arrière ou une courte coupure ne redemandent rien au réseau.
 

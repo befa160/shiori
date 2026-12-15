@@ -49,6 +49,8 @@ Shiori compares a series' **official number of volumes** with the volumes you ha
 - A **completed** series with missing volumes is **incomplete**: the "Incomplete (missing volumes)" filter of the series list shows them.
 - An entry linked before 1.4 does not have the number of volumes yet: "Refresh" (Identify window) fetches it, or the periodic refresh below.
 
+![An incomplete series: 5 volumes out of 9, missing volumes 3, 6–7 and 9](/screens/en/ecran_incomplete.jpg)
+
 ## Cover
 
 A series' cover is the first page of its first volume, or the one you choose: any page, or a source's cover (kept by the server). Without a cover, Shiori draws one with the title and the author.
