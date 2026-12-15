@@ -147,7 +147,8 @@ async function screens(browser, lang) {
   const initial = /: (\S+)\s*$/m.exec(added.split('\n').find((l) => /provisoire/.test(l)) ?? '')?.[1]
   const server = spawn(EXE, ['serve', '--listen', '127.0.0.1:7881', '--db', `${dir}/shiori.db`, '--cache-dir', `${dir}/cache`], { stdio: 'ignore' })
   try {
-    const context = await browser.newContext({ baseURL: BASE, locale: lang === 'fr' ? 'fr-FR' : 'en-GB', colorScheme: 'dark', viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' })
+    // Densité et largeur (600 px logiques) d'une tablette 8,7" de 800 px en portrait.
+    const context = await browser.newContext({ baseURL: BASE, deviceScaleFactor: 4 / 3, locale: lang === 'fr' ? 'fr-FR' : 'en-GB', colorScheme: 'dark', viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' })
     const page = await context.newPage()
     const until = async (check) => {
       for (let i = 0; i < 480; i++) {
@@ -230,16 +231,16 @@ async function screens(browser, lang) {
     await shot('incomplete')
     await open(`/collections/${shared}`, 1280, 640)
     await shot('collection')
-    await open('/admin', 800, 1280)
+    await open('/admin', 600, 960)
     await shot('admin_bibliotheques')
-    await open('/admin/scans', 800, 1100)
+    await open('/admin/scans', 600, 960)
     await shot('scans')
-    await open('/admin/health', 800, 920)
+    await open('/admin/health', 600, 960)
     await shot('sante')
-    await open('/account', 800, 1280)
+    await open('/account', 600, 960)
     await shot('compte')
 
-    await open('/admin/users', 800, 640)
+    await open('/admin/users', 600, 600)
     await page.getByRole('button', { name: label('Inviter', 'Invite'), exact: true }).click()
     await page.getByRole('dialog').getByRole('button', { name: label('Créer le lien', 'Create link') }).click()
     // Adresse d'exemple à la place du lien : celui de l'instance jetable n'a pas de sens ici.
@@ -247,14 +248,14 @@ async function screens(browser, lang) {
     await shot('invitation')
 
     await page.evaluate(() => navigator.serviceWorker.ready)
-    await open(`/series/${id(MANGA[2])}`, 800, 1280)
+    await open(`/series/${id(MANGA[2])}`, 600, 960)
     await main.getByRole('region', { name: label('Tomes', 'Volumes') }).getByRole('button', { name: label(/^Actions pour /, /^Actions for /) }).first().click()
     await page.getByRole('menuitem', { name: label('Télécharger pour lire hors ligne', 'Download to read offline') }).click()
     await main.getByText(label('Téléchargé', 'Downloaded'), { exact: true }).waitFor({ timeout: 180_000 })
-    await open('/downloads', 800, 480)
+    await open('/downloads', 600, 400)
     await shot('telecharges')
 
-    await open(`/read/${reading}`, 800, 1280)
+    await open(`/read/${reading}`, 600, 960)
     await page.locator('main img').first().waitFor()
     await page.keyboard.press('Tab')
     await shot('lecteur')

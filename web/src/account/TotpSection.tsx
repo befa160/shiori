@@ -22,7 +22,7 @@ export function TotpSection() {
   const [dialog, setDialog] = useState<'enable' | 'disable' | null>(null)
   if (!me) return null
   return (
-    <section aria-labelledby="account-totp" className="max-w-prose space-y-3 rounded-md bg-card p-4">
+    <section aria-labelledby="account-totp" className="space-y-3 rounded-md bg-card p-4">
       <h2 id="account-totp" className="text-lg font-semibold">
         {t('totp.title')}
       </h2>

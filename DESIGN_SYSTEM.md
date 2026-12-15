@@ -80,7 +80,7 @@ Ces couleurs sont **réservées au logo** : l'interface garde son ambre `#E5A00D
 | Badge | `text-xs font-medium` |
 
 - Nombres, dates et pluriels par `Intl` (via i18n), jamais formatés à la main.
-- Texte long (aide, journaux) : 75 caractères par ligne au plus (`max-w-prose`).
+- Texte long (aide, journaux) : 75 caractères par ligne au plus (`max-w-prose`). Exception : les cartes de réglages (Compte, Administration) remplissent la largeur, en deux colonnes dès que chacune fait 28 rem (`[columns:2_28rem]`, total borné à 130ch) ; pas de bande vide à droite sur la tablette.
 
 ## Espacements, formes, profondeur
 

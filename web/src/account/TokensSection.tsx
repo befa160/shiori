@@ -39,7 +39,7 @@ export function TokensSection() {
   const tokens = useQuery({ queryKey: KEY, queryFn: ({ signal }) => api.tokens({ signal }) })
   const [creating, setCreating] = useState(false)
   return (
-    <section aria-labelledby="account-tokens" className="max-w-prose space-y-3 rounded-md bg-card p-4">
+    <section aria-labelledby="account-tokens" className="space-y-3 rounded-md bg-card p-4">
       <h2 id="account-tokens" className="text-lg font-semibold">
         {t('tokens.title')}
       </h2>

@@ -96,7 +96,7 @@ export function AdminMetadata() {
   const n = new Intl.NumberFormat(i18n.language)
   const name = (source: SourceId) => t(`admin.sourceNames.${source}`)
   return (
-    <section aria-labelledby={`${id}-title`} className="max-w-prose space-y-4 rounded-md bg-card p-4">
+    <section aria-labelledby={`${id}-title`} className="space-y-4 rounded-md bg-card p-4">
       <h2 id={`${id}-title`} className="text-lg font-semibold">
         {t('admin.metadata')}
       </h2>
