@@ -118,7 +118,9 @@ test('un tome téléchargé se lit quand le réseau ne répond plus une fois l�
   const [library] = await (await request.get('/api/libraries')).json()
   const [series] = await (await request.get(`/api/libraries/${library.id}/series`)).json()
   const detail = await (await request.get(`/api/series/${series.id}`)).json()
+  await request.delete(`/api/volumes/${detail.volumes[0].volume_id}/progress`)
 
+  await page.setViewportSize({ width: 800, height: 1280 })
   await page.goto('/')
   await page.evaluate(() => navigator.serviceWorker.ready)
   await page.goto(`/series/${series.id}`)
@@ -130,11 +132,18 @@ test('un tome téléchargé se lit quand le réseau ne répond plus une fois l�
 
   // Antenne sans débit, interface déjà ouverte : aucune navigation ne met le réseau en doute.
   await context.route('**/*', () => {})
+  // Écran tourné depuis le téléchargement : le lecteur demande les pages dans une autre taille.
+  await page.setViewportSize({ width: 1280, height: 720 })
+  const resized = page.waitForRequest(/\/image\?w=480&/)
   await page.getByRole('link', { name: new RegExp(`^Lire ${detail.name}`) }).first().click()
   const images = page.getByRole('main').getByRole('img', { name: /^Page \d+ sur / })
-  await expect(images.first()).toBeVisible({ timeout: 15_000 })
-  await expect
-    .poll(() => images.evaluateAll((all) => all.every((i) => (i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth > 0)))
-    .toBe(true)
+  for (let step = 0; step < 3; step++) {
+    await expect(images.first()).toBeVisible({ timeout: 15_000 })
+    await expect
+      .poll(() => images.evaluateAll((all) => all.every((i) => (i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth > 0)), { timeout: 10_000 })
+      .toBe(true)
+    await page.keyboard.press('PageDown')
+  }
+  await resized
   await context.unrouteAll({ behavior: 'ignoreErrors' })
 })

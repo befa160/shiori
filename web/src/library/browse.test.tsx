@@ -125,7 +125,7 @@ describe('séries : recherche, filtres et tri', () => {
       '/api/series': () => json([{ ...series[0], cover_page_id: 'p1', cover_image_id: 'c1' }]),
     })
     renderAt('/series')
-    const akira = (await screen.findByRole('link', { name: /^Akira/ })).closest('li') as HTMLElement
+    const akira = (await screen.findByRole('link', { name: /^Akira/ })).closest('[role=listitem]') as HTMLElement
     const img = akira.querySelector('img') as HTMLImageElement
     expect(img.getAttribute('src')).toBe('/api/covers/c1?w=320&f=jpeg')
     expect(img.getAttribute('srcset')).toContain('/api/covers/c1?w=160&f=jpeg 160w')
@@ -137,11 +137,11 @@ describe('séries : recherche, filtres et tri', () => {
       '/api/series': () => json([{ ...series[0], authors: ['Katsuhiro Ōtomo', 'Autre'] }, series[1]]),
     })
     renderAt('/series')
-    const akira = (await screen.findByRole('link', { name: /^Akira/ })).closest('li') as HTMLElement
+    const akira = (await screen.findByRole('link', { name: /^Akira/ })).closest('[role=listitem]') as HTMLElement
     expect(within(akira).getByText('Katsuhiro Ōtomo, Autre', { selector: 'p' })).toBeInTheDocument()
     expect(within(within(akira).getByTestId('fallback-cover')).getByText('Katsuhiro Ōtomo, Autre')).toBeInTheDocument()
     // Sans auteur, le nombre de tomes.
-    const ete = screen.getByRole('link', { name: /^Été en pente/ }).closest('li') as HTMLElement
+    const ete = screen.getByRole('link', { name: /^Été en pente/ }).closest('[role=listitem]') as HTMLElement
     expect(within(ete).getByText('1 tome')).toBeInTheDocument()
   })
 
