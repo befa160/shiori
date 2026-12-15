@@ -55,6 +55,8 @@ The image (`distroless`, amd64 and arm64) runs without administrator rights. It 
    | Windows | `shiori-<version>-x86_64-pc-windows-msvc.zip` |
    | macOS (Apple Silicon) | `shiori-<version>-aarch64-apple-darwin.tar.gz` |
 
+   The macOS file may arrive after the others, or be missing from a version: take the previous one in that case.
+
    Optional: check its fingerprint against the `SHA256SUMS` file (`sha256sum -c SHA256SUMS --ignore-missing` on Linux), or check that it was built by this repository with the [GitHub CLI](https://cli.github.com/): `gh attestation verify <archive> -R befa160/shiori` (`oci://ghcr.io/befa160/shiori:<version>` for the Docker image). Available from 1.0.
 
 2. Unpack the archive, then start Shiori:
