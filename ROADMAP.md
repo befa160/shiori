@@ -42,7 +42,7 @@ Aucune fonction nouvelle : vérifier que ce qui existe tient sur de vraies donn�
 | 1.5b ✅ | CI macOS qui ne démarre plus | S | `ci/` |
 | 1.5c ✅ | Audit du service worker et du hors-ligne | S à M | `fix/` |
 | 1.5d ✅ | Charge : 5 000 séries | S | `fix/` (`1.4.8`) |
-| 1.5e | Revue des 20 `shortcut:` | S | `docs/`, `fix/` si un seuil est atteint |
+| 1.5e ✅ | Revue des 20 `shortcut:` | S | `docs/`, `fix/` si un seuil est atteint |
 | 1.5f | Restes : e2e instable, captures de la documentation | S | `test/`, `docs/` |
 
 **1.5a. Montée d'une vieille base.** La promesse de compatibilité (`docs/installation`) dit que la base se met à jour sans perte ; aujourd'hui, chaque migration est testée seule, et le chemin complet d'une vieille base ne l'est que pour la dernière migration (`previous_version`, à recaler à chaque nouvelle migration).
@@ -134,12 +134,32 @@ Regroupe tout ce qui a été noté « plus tard » pendant les phases 1 à 11 (l
 
 ## Limites connues
 
-Décisions assumées, chacune marquée `shortcut:` dans le code avec son seuil (18 au 2026-11-22 ; liste à jour : `/ponytail-debt`). Aucune n'est atteinte par l'usage visé.
+Décisions assumées, chacune marquée `shortcut:` dans le code avec son seuil (21 ; liste à jour : `/ponytail-debt`). Comparées le 2026-12-15 à une copie de la vraie base, scannée le 2026-11-19 : 246 séries, 4 941 tomes (4 606 CBZ, 335 CBR), 937 465 pages. Aucun seuil n'est atteint. « Usage » : la base ne peut pas le dire, seul un cas vécu le montrerait.
 
-- **Archives** : CRC et tailles 32 bits pour le contrôle zip64 (> 4 Gio) ; deux lectures du fichier au scan (hash puis entrées) ; PDF lu en entier en mémoire ; couleur de peinture d'un masque PDF ignorée ; PDFDocEncoding lu comme du Latin-1 ; CBR multivolume refusé ; pages AVIF d'origine jamais redimensionnées (pas de décodeur AVIF pur Rust).
-- **Noms et textes** : chiffres pleine chasse non reconnus dans les noms ; `NOCASE` ne replie que l'ASCII ; chemins non UTF-8 convertis avec perte ; noms de compte sans normalisation Unicode.
-- **Serveur** : 4 rendus d'image en parallèle ; couvertures rendues sans cache disque ; mémoire des vignettes bornée à 1 000 adresses ; port pris supposé tenu par un Shiori déjà lancé ; arrêt qui attend la fin d'une identification en cours ; défaut global de `page_turn` ignoré pour un tome hors bibliothèque.
-- **Interface** : liste des séries sans pagination (mesurée le 2026-12-15 : 4 à 5 s à 5 000 séries sur un processeur ralenti 4×, `/api/series` 3,2 s à 20 000) ; résumé replié d'après sa longueur ; caches du service worker bornés en nombre d'entrées ; décalage des doubles pages non retenu.
+| Raccourci | À revoir si | Vraie bibliothèque |
+|---|---|---|
+| Doublons d'entrées ZIP comparés par CRC et tailles 32 bits | une entrée dépasse 4 Gio (plafond : 512 Mio) | plus grosse entrée : 46 Mio ; un tome de 5,6 Gio, sans effet |
+| Deux lectures du fichier au scan (hash puis entrées) | le premier scan est trop long | 56 min pour 845 Gio, une seule fois |
+| PDF lu en entier en mémoire, et gardé tant qu'il est ouvert (2 raccourcis) | un PDF de plusieurs Gio, ou plusieurs gros à la fois | aucun PDF |
+| Couleur de peinture d'un masque PDF ignorée | un PDF s'affiche en noir à tort | aucun PDF |
+| PDFDocEncoding lu comme du Latin-1 | titre de PDF aux guillemets faux | aucun PDF |
+| Chiffres pleine chasse non reconnus dans les noms | un nom en contient | 0 chemin |
+| `NOCASE` ne replie que l'ASCII | deux séries ne diffèrent que par la casse d'un accent | 22 séries accentuées, 0 doublon ; toutes ont leur dossier, ce code ne sert donc pas |
+| Chemins non UTF-8 convertis avec perte | un nom est mal encodé | 0 chemin |
+| Noms de compte sans normalisation Unicode | deux comptes se confondent | 1 compte, ASCII |
+| Défaut global de `page_turn` ignoré hors bibliothèque | un tome est hors bibliothèque | 0 tome |
+| Liste des séries sans pagination | plusieurs milliers de séries | 246 ; mesurée à 5 000 : 4 à 5 s sur un processeur ralenti 4×, `/api/series` 3,2 s à 20 000 |
+| Côté d'une couverture double d'après le type de la bibliothèque | une série de sens contraire a une couverture double | 3 couvertures doubles, aucun sens imposé à une série |
+| Résumé replié d'après sa longueur | un bouton « Lire la suite » inutile gêne | 71 résumés sur 370 entre 241 et 400 caractères, où c'est possible sur écran large ; aucun texte coupé sans bouton |
+| Cache de lecture borné en nombre (500 images) | un appareil manque de place | pages plus étroites que 1 080 px : 359 Ko en moyenne, soit 175 Mo ; pire tome : 900 Mo |
+| Tome téléchargé servi hors ligne à un autre compte de l'appareil | appareil partagé, bibliothèques restreintes | 1 compte |
+| 4 rendus d'image en parallèle | serveur plus gros | usage |
+| Couvertures rendues sans cache disque | processeur chargé | usage |
+| Mémoire des vignettes bornée à 1 000 adresses | vignettes manquantes | usage |
+| Port pris supposé tenu par un Shiori déjà lancé | un autre programme le prend | usage |
+| Arrêt qui attend la fin d'une identification | l'attente (25 s au plus) gêne | usage |
+
+Sans raccourci dans le code : CBR multivolume refusé ; pages AVIF d'origine jamais redimensionnées (193 pages, 245 Ko en moyenne) ; décalage des doubles pages non retenu.
 
 ## Journal des décisions
 
@@ -234,3 +254,4 @@ Décisions assumées, chacune marquée `shortcut:` dans le code avec son seuil (
 - 2026-12-14 : service worker et hors-ligne (1.5c) : review ciblée de `sw.js` et `src/offline/` ; un seul défaut, la limite notée : une fois l'interface ouverte, un réseau qui ne répond plus (antenne sans débit) faisait attendre sans fin chaque requête d'API, même celles d'un tome téléchargé. Une requête qui a une copie hors ligne laisse maintenant 2 s au réseau puis sert la copie, et met le réseau en doute 20 s (les requêtes sans copie échouent alors en 2 s au lieu d'attendre) ; une requête sans copie hors doute garde son attente illimitée (recherche de métadonnées). Scénario e2e ajouté (échoue sans le correctif). Limite du hors-ligne entre comptes gardée (Q86) ; version `1.4.7`.
 - 2026-12-15 : mesure de charge (1.5d), bibliothèques générées (`shiori-testkit`, exemple `big_library` : tomes de deux petites pages, les durées de scan ne valent donc pas pour de vrais fichiers), serveur en release sur la machine de développement. Serveur, à 1 000, 5 000 et 20 000 séries de 3 tomes : scan complet 13 s, 89 s, 6 min 27 ; rescan sans changement 5 s, 31 s, 2 min 18 ; `/api/series` 0,15 s, 0,5 s, 3,2 s (69 ko, 348 ko, 1,4 Mo compressés) ; mémoire au plus 133, 309 et 752 Mo (la dernière sans navigateur) : la cible de 5 000 séries (Q85) est tenue. Interface, Chromium ralenti 4× : accueil 2 à 3 s à 250, 1 000 et 5 000 séries ; page « Séries » 5 à 8 s, 11 à 16 s, 102 à 122 s : cible dépassée. Cause : toutes les cartes sont créées d'un coup (environ 18 éléments chacune, 90 000 et 386 Mo à 5 000), sans fonction anormale au profil ; `content-visibility` seul ne gagne qu'environ 15 %. Correction (`1.4.8`) : seules les cartes proches de l'écran sont créées, au plus 24 ms par image affichée, les autres gardent leur place et leur titre ; les rangées vont par blocs de dix en `content-visibility`, car dans une seule grille chaque carte créée refaisait la mise en page des 5 000 autres. Page « Séries » après correction : 2 à 3 s à 250 et 1 000 séries, 4 à 5 s à 5 000 (10 600 éléments, 21 Mo). Défilement au même ralentissement, avant puis après, en images par seconde : à 1 000 séries, 2 à 3 puis 10 à 15 ; à 250 séries, 9 puis 11 à 13 en lent, 24 puis 12 à 13 en rapide, où les titres passent avant les couvertures (contrepartie acceptée). Ralentissement simulé : à confirmer sur la Tab A9.
 - 2026-12-15 : la CI de la 1.5d a révélé un reste du défaut corrigé en `1.4.7` : un tome téléchargé est gardé à la taille de l'écran en portrait ; écran tourné, le lecteur demande une autre taille, et sur un réseau qui ne répond plus la page restait vide. `sw.js` sert maintenant la copie téléchargée après 2 s sans réponse (tout de suite si le réseau est déjà mis en doute). Le scénario e2e tourne l'écran et échoue sans la correction.
+- 2026-12-15 : revue des `shortcut:` (1.5e) sur une copie de la vraie base : aucun des 21 seuils n'est atteint, donc aucun code changé ; tableau dans « Limites connues ». Deux commentaires corrigés : la taille du cache de lecture (jusqu'à 1 Go, pas 250 Mo) et le résumé replié (bouton parfois inutile, jamais de texte coupé).
