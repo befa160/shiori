@@ -10,8 +10,9 @@ import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
-import { AlphabetIndex, INDEX_MIN } from './AlphabetIndex'
-import { CoverGrid, CoverSkeletons, SeriesCard } from './Covers'
+import { INDEX_MIN } from './AlphabetIndex'
+import { CoverSkeletons } from './Covers'
+import { SeriesGrid } from './SeriesGrid'
 import { tagLabel, tagSpellings } from '@/i18n/tags'
 import { allTags, applyFilters, fold, letterAnchors, isFiltered, READ_FILTERS, readFilters, SORTS, BROWSE_STATUS, tagKey } from './filters'
 
@@ -177,15 +178,8 @@ export function SeriesBrowse({ search = false }: { search?: boolean }) {
                   </Button>
                 </div>
               ) : (
-                <CoverGrid>
-                  {list.map((s, i) => (
-                    <li key={s.id} data-letter={anchors?.get(s.id)} className="scroll-mt-6">
-                      <SeriesCard series={s} eager={i < 12} />
-                    </li>
-                  ))}
-                </CoverGrid>
+                <SeriesGrid list={list} anchors={anchors} />
               )}
-              {anchors && <AlphabetIndex letters={new Set(anchors.values())} />}
             </div>
           )
         }}

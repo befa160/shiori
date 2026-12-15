@@ -169,8 +169,10 @@ export function CoverCard({ to, title, subtitle, author, coverPageId, libraryId,
 }
 
 /** Grille de couvertures, sans breakpoint (DESIGN_SYSTEM.md, « Grille de couvertures »). */
+export const COVER_GRID = 'grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-3 lg:gap-4'
+
 export function CoverGrid({ children }: { children: ReactNode }) {
-  return <ul className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-3 lg:gap-4">{children}</ul>
+  return <ul className={COVER_GRID}>{children}</ul>
 }
 
 /** Étagère défilante : défilement natif accroché aux cartes, sans barre visible, jusqu'aux bords. */

@@ -106,6 +106,8 @@ Ces couleurs sont **réservées au logo** : l'interface garde son ambre `#E5A00D
 
 Une seule règle, sans breakpoint : `grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-3` (`lg:gap-4`). Cela donne 2 colonnes en 390 px, 5 en 800 px, 6 en 1280 px avec sidebar, 7 en 1440 px.
 
+Listes de séries (« Séries », recherche, bibliothèque ; `SeriesGrid`) : seules les cartes à moins d'un écran de ce qui est affiché sont créées. Les autres gardent leur place, à la hauteur d'une carte au titre sur deux lignes, avec un cadre `bg-card` et leur titre : la page ne bouge pas, l'index alphabétique et la recherche du navigateur les atteignent. En défilant vite, on voit donc d'abord le cadre et le titre, puis la couverture. La carte qui a le focus n'est jamais retirée.
+
 ### Carrousel (« Continuer la lecture », étagères)
 
 - Défilement natif horizontal : `flex overflow-x-auto snap-x snap-mandatory` ; chaque carte `snap-start shrink-0 w-36 lg:w-40`.

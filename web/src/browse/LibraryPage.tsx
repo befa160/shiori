@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next'
 import { useLibraries, useLibrarySeries } from '@/api/queries'
-import { AlphabetIndex, INDEX_MIN } from '@/library/AlphabetIndex'
-import { CoverGrid, CoverSkeletons, SeriesCard } from '@/library/Covers'
+import { INDEX_MIN } from '@/library/AlphabetIndex'
+import { CoverSkeletons } from '@/library/Covers'
 import { byName, letterAnchors } from '@/library/filters'
+import { SeriesGrid } from '@/library/SeriesGrid'
 import { BackLink, QueryState } from './Parts'
 
 export function LibraryPage({ id }: { id: number }) {
@@ -27,19 +28,7 @@ export function LibraryPage({ id }: { id: number }) {
         {(unsorted) => {
           const list = unsorted.toSorted(byName)
           const anchors = list.length >= INDEX_MIN ? letterAnchors(list) : null
-          return (
-            <>
-              <CoverGrid>
-                {list.map((s, i) => (
-                  <li key={s.id} data-letter={anchors?.get(s.id)} className="scroll-mt-6">
-                    {/* Le premier écran se charge tout de suite, le reste au défilement. */}
-                    <SeriesCard series={s} eager={i < 12} />
-                  </li>
-                ))}
-              </CoverGrid>
-              {anchors && <AlphabetIndex letters={new Set(anchors.values())} />}
-            </>
-          )
+          return <SeriesGrid list={list} anchors={anchors} />
         }}
       </QueryState>
     </section>
