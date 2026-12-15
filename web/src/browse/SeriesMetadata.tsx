@@ -14,7 +14,7 @@ import { errorText } from '@/i18n/errors'
 import { canonicalTag, tagLabel } from '@/i18n/tags'
 import { STATUS_FILTERS, tagKey } from '@/library/filters'
 
-// shortcut: replié d'après la longueur du texte, pas sa hauteur affichée ; mesurer le débordement si un résumé court sur un écran étroit se retrouve coupé sans bouton.
+// shortcut: replié d'après la longueur du texte, pas sa hauteur affichée : le bouton peut ne rien déplier sur un écran large ; mesurer le débordement si cela gêne.
 const LONG_SUMMARY = 240
 
 /** « 2, 6, 8–9 » : les numéros qui se suivent en plages. */

@@ -14,8 +14,9 @@ const IMAGES = 'shiori-images-v1'
 const SHELL = 'shiori-shell-v1'
 // Tomes téléchargés à la demande : écrit par l'interface, jamais vidé ici.
 const OFFLINE = 'shiori-offline-v1'
-// shortcut: bornes en nombre d'entrées (pages AVIF de 100 à 500 Ko : 100 à 250 Mo au plus) ;
-// passer à une borne en octets si des écrans plus grands le demandent.
+// shortcut: bornes en nombre d'entrées (pages de 100 à 500 Ko : 50 à 250 Mo en général, jusqu'à
+// 1 Go avec un tome aux originales lourdes, servies telles quelles si elles sont plus étroites que
+// l'écran) ; passer à une borne en octets si un appareil manque de place.
 const MAX_IMAGES = 500
 const MAX_ASSETS = 60
 // Antenne sans débit : les requêtes ne ratent pas, elles attendent. `index.html` (petit, statique)
