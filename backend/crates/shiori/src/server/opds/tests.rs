@@ -11,6 +11,7 @@ fn volume(kind: NameKind, number: Option<f64>, number_end: Option<f64>) -> Serie
         cover_page_id: None,
         file_name: "a.cbz".into(),
         format: "cbz".into(),
+        size: 0,
         added_at: None,
         progress: None,
         title: None,

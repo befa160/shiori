@@ -39,6 +39,27 @@ macro_rules! keep_opened {
     };
 }
 
+/// Le compte `?1` a lu jusqu'au bout les tomes de la sous-requête `$volumes` (`?2`) ; « lu » garde
+/// sa première date.
+macro_rules! mark_read {
+    ($volumes:literal) => {
+        concat!(
+            "INSERT INTO reading_progress
+               (user_id, volume_id, page_id, ordinal, finished_at, updated_at)
+             SELECT ?1, p.volume_id, p.id, p.ordinal, ",
+            now!(),
+            ", ",
+            now!(),
+            " FROM pages p WHERE p.volume_id IN (",
+            $volumes,
+            ") AND p.ordinal = (SELECT MAX(ordinal) FROM pages WHERE volume_id = p.volume_id)
+             ON CONFLICT (user_id, volume_id) DO UPDATE SET page_id = excluded.page_id,
+               ordinal = excluded.ordinal, updated_at = excluded.updated_at,
+               finished_at = COALESCE(reading_progress.finished_at, excluded.finished_at)"
+        )
+    };
+}
+
 macro_rules! visible {
     ($col:literal, $admin:literal, $user:literal) => {
         concat!(
@@ -497,20 +518,7 @@ impl Db {
         let sql: &[&'static str] = if read {
             &[
                 "DELETE FROM to_read WHERE user_id = ?1 AND series_id = ?2",
-                concat!(
-                    "INSERT INTO reading_progress
-                   (user_id, volume_id, page_id, ordinal, finished_at, updated_at)
-                 SELECT ?1, p.volume_id, p.id, p.ordinal, ",
-                    now!(),
-                    ", ",
-                    now!(),
-                    " FROM pages p
-                 WHERE p.volume_id IN (SELECT volume_id FROM file_locations WHERE series_id = ?2)
-                   AND p.ordinal = (SELECT MAX(ordinal) FROM pages WHERE volume_id = p.volume_id)
-                 ON CONFLICT (user_id, volume_id) DO UPDATE SET page_id = excluded.page_id,
-                   ordinal = excluded.ordinal, updated_at = excluded.updated_at,
-                   finished_at = COALESCE(reading_progress.finished_at, excluded.finished_at)"
-                ),
+                mark_read!("SELECT volume_id FROM file_locations WHERE series_id = ?2"),
             ]
         } else {
             &[
@@ -528,6 +536,29 @@ impl Db {
                 .execute(&self.pool)
                 .await?;
         }
+        Ok(())
+    }
+
+    /// Marque des tomes d'une série comme lus, sans statistiques ; la série quitte « À lire ». La
+    /// série doit être visible du compte et les tomes venir d'elle (vérifié par l'appelant).
+    pub async fn mark_volumes_read(
+        &self,
+        viewer: &Viewer,
+        series: i64,
+        volumes: &[&str],
+    ) -> Result<(), Error> {
+        let volumes = serde_json::to_string(volumes).map_err(|e| Error::Encode(Box::new(e)))?;
+        // D'abord : si la suite échoue, Mihon renvoie son numéro et les tomes sont marqués.
+        sqlx::query("DELETE FROM to_read WHERE user_id = ?1 AND series_id = ?2")
+            .bind(viewer.user)
+            .bind(series)
+            .execute(&self.pool)
+            .await?;
+        sqlx::query(mark_read!("SELECT value FROM json_each(?2)"))
+            .bind(viewer.user)
+            .bind(volumes)
+            .execute(&self.pool)
+            .await?;
         Ok(())
     }
 

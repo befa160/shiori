@@ -30,23 +30,9 @@ Légende : ✅ fait · 🚧 en cours · ⏳ à faire · ❓ décision attendue.
 
 ---
 
-## Phase en cours : 1.6, lire depuis une autre application
+## État
 
-Plan validé le 2026-12-16 (Q88 à Q93). La 1.5 (consolidation) est terminée : plan et bilan dans l'historique. Version `1.5.2` (position de lecture avec KOReader, 1.6b ; `1.5.1` : catalogue OPDS, 1.6a ; `1.5.0` : fin de la consolidation : le tome suivant est toujours proposé en fin de tome ; `1.4.8` : page « Séries » rapide avec des milliers de séries ; tome téléchargé lisible écran tourné quand le réseau ne répond plus ; `1.4.7` : tome téléchargé lisible quand le réseau meurt une fois l'interface ouverte ; `1.4.6` : restauration d'une vraie sauvegarde, trouvée en panne par un exercice de restauration ; `1.4.5` : genres de toutes les sources et rapprochement par ordre des noms ; `1.4.4` : PWA qui s'ouvre sans réseau quand le téléphone se croit en ligne, #187 ; `1.4.3` : administration et compte sur deux colonnes sur PC, #186 ; mises à jour de dépendances, #181 à #184 ; `1.4.2` : synopsis Wikipédia, doubles couvertures, correctifs de l'audit Ponytail et dépendances, #173 à #179 ; `1.4.1` : index alphabétique, #166).
-
-- ✅ **1.6a Catalogue OPDS 1.2** (`/api/opds`) : jeton d'API en `Basic`, flux (en cours, nouveautés, « À lire », séries, bibliothèques, collections, recherche), couvertures en JPEG, fichier d'origine en flux avec reprise. Reste à essayer avec KOReader sur la Tab A9.
-- ✅ **1.6b Position de lecture avec KOReader** (`/api/koreader`) : protocole « Progress sync », jeton comme nom d'utilisateur ; tome reconnu par son empreinte KOReader, notée au téléchargement OPDS (`koreader_documents`) ; numéro de page traduit d'après l'ordre de MuPDF. Reste à essayer avec KOReader sur la Tab A9, et à comparer l'ordre des pages sur de vrais fichiers.
-- ⏳ **1.6c Mihon** (`/api/komga`) : la partie de l'API Komga (licence MIT) que l'extension Komga de Mihon utilise, jeton en `X-API-Key` ; seuls les tomes terminés se synchronisent (Mihon n'envoie pas la page). Termine la phase : `1.6.0`.
-
-Décisions :
-
-- **Q88 Application visée par OPDS** : KOReader ; Panels (iOS) devrait convenir, sans essai. Aucune extension OPDS trouvée pour Mihon.
-- **Q89 Lecture page par page (PSE)** : reportée, la position ne remonterait pas à Shiori.
-- **Q90 Fichiers synchronisés avec KOReader** : ceux téléchargés par OPDS ; une copie faite autrement demanderait de relire toute la bibliothèque.
-- **Q91 Mihon, tomes précédents** : finir le tome 5 marque aussi les tomes 1 à 4 comme lus (Mihon n'envoie que le plus grand numéro).
-- **Q92 Numéro de page dans l'adresse** (exception au principe 1) : seulement sous `/api/komga`, où l'extension l'impose ; l'adresse porte aussi le hash du tome.
-- **Q93 Compatibilité Komga** : « au mieux », hors de la promesse de stabilité de l'API (extension tierce).
-- **OPDS 1.2 plutôt que 2.0** : plus d'applications la lisent, et le format ne compte guère dans le temps de réponse.
+Aucune phase en cours : la 1.6 (lire depuis une autre application) est terminée, plan et bilan dans l'historique ; essais avec KOReader et Mihon sur la Tab A9 en attente. Version `1.6.0` (lecture dans Mihon, 1.6c ; `1.5.2` : position de lecture avec KOReader, 1.6b ; `1.5.1` : catalogue OPDS, 1.6a ; `1.5.0` : fin de la consolidation : le tome suivant est toujours proposé en fin de tome ; `1.4.8` : page « Séries » rapide avec des milliers de séries ; tome téléchargé lisible écran tourné quand le réseau ne répond plus ; `1.4.7` : tome téléchargé lisible quand le réseau meurt une fois l'interface ouverte ; `1.4.6` : restauration d'une vraie sauvegarde, trouvée en panne par un exercice de restauration ; `1.4.5` : genres de toutes les sources et rapprochement par ordre des noms ; `1.4.4` : PWA qui s'ouvre sans réseau quand le téléphone se croit en ligne, #187 ; `1.4.3` : administration et compte sur deux colonnes sur PC, #186 ; mises à jour de dépendances, #181 à #184 ; `1.4.2` : synopsis Wikipédia, doubles couvertures, correctifs de l'audit Ponytail et dépendances, #173 à #179 ; `1.4.1` : index alphabétique, #166).
 
 ## Planning après la V1
 
@@ -59,7 +45,7 @@ Le backlog ci-dessous, rangé par version (S : une PR, M : 2 ou 3 PR, L : une ph
 | 1.3 ✅ | Nouveautés suivies ; liste « À lire » par compte ; collections partagées (relations entre séries retirées) | M + S + M |
 | 1.4 ✅ | Liens d'invitation ; sources MangaUpdates et Comic Vine ; séries incomplètes ; actualisation périodique des fiches | M + M + M + S |
 | 1.5 ✅ | Consolidation : montée d'une vieille base, CI macOS, service worker, charge, revue des `shortcut:`, tests instables, captures de la documentation | S × 5 + S à M |
-| 1.6 🚧 | Autres applications : catalogue OPDS, position de lecture avec KOReader, Mihon par l'API Komga | M |
+| 1.6 ✅ | Autres applications : catalogue OPDS, position de lecture avec KOReader, Mihon par l'API Komga | M |
 | plus tard | En-tête `Remote-User` (pour les autres installations, inutile ici) | S |
 
 Sur déclencheur, sans version : pagination de la liste des séries (quelques milliers de séries), option JPEG des pages (pauses sur le NAS), signature Windows et macOS (décision de budget), application native (essai Android abandonné en 1.1 : il faudrait faire passer le corps des requêtes par un script injecté, voir l'historique), icône dans la zone de notification.
@@ -230,3 +216,4 @@ Sans raccourci dans le code : CBR multivolume refusé ; pages AVIF d'origine jam
 - 2026-12-16 : catalogue OPDS (1.6a) : `Basic` et `WWW-Authenticate` seulement sous `/api/opds`, où le cookie est ignoré ; mêmes images et mêmes contrôles de fichier que le lecteur (409 si modifié, 410 si disparu) ; tomes téléchargés exclus de la compression HTTP (elle retirait la taille et la reprise) ; caractères de contrôle retirés du XML (un seul nom de fichier rendrait tout le flux illisible). Dépendance directe : `base64`, déjà présente par d'autres crates. Version `1.5.1`, la `1.6.0` clôturant la phase.
 - 2026-12-16 : position de lecture avec KOReader (1.6b), d'après le code de son greffon : empreinte dont le premier extrait est au début du fichier (`1024 << -2` vaut 0 en LuaJIT) ; un document inconnu reçoit 200, car KOReader s'arrête à la première position refusée de sa file ; position rendue avec l'appareil d'origine, pour qu'il ne se la repropose pas. MuPDF trie les noms octet par octet et ignore l'AVIF : numéros traduits par `shiori_core::koreader`. Limite : KOReader n'envoie pas l'heure de lecture, une position lue hors ligne arrive donc en dernier et l'emporte. Dépendance directe : `md-5`, déjà présente par `rars`. Version `1.5.2`.
 - 2026-12-16 : le job `docker` échouait sur toutes les branches, Docker Hub refusant l'image BuildKit (429, puis « authentication required ») aux machines de GitHub ; elle vient maintenant de `mirror.gcr.io` (même empreinte). Plus rien n'est pris sur Docker Hub.
+- 2026-12-16 : lecture dans Mihon (1.6c) par un sous-ensemble de l'API de Komga, écrit d'après les requêtes de l'extension et du suivi. Mihon n'envoie que le plus grand numéro lu : quand les numéros d'une série se répètent, manquent ou commencent à 0, c'est la position qui sert, sinon finir le chapitre 3 marquerait les tomes 1 à 3. Adresses sans l'identité de l'image : revérifiées par ETag, jamais immuables. Une condition de recherche inconnue est ignorée, pour qu'une mise à jour de l'extension ne vide pas la liste. Écartés : recherche « Books », listes de lecture, statistiques. Version `1.6.0`, fin de la phase.

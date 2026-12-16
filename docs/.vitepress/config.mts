@@ -51,6 +51,7 @@ function sidebar(p: string, t: Record<string, string>): DefaultTheme.Sidebar {
       { text: t.backup, link: `${p}/api/backups` },
       { text: 'OPDS', link: `${p}/api/opds` },
       { text: 'KOReader', link: `${p}/api/koreader` },
+      { text: 'Komga (Mihon)', link: `${p}/api/komga` },
     ] },
     { text: t.development, items: [{ text: t.contributing, link: `${p}/development/` }] },
   ]

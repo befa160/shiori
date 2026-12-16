@@ -13,8 +13,9 @@ Every route requires a session, except `GET /api/health` and `/api/auth/*`. Four
 | `Authorization: Bearer shiori_t_…` | [API token](/en/api/account#api-tokens): reading and progress only |
 | `Authorization: Basic …` | API token as the password, only under [`/api/opds`](/en/api/opds) |
 | `x-auth-user: shiori_t_…` | API token, only under [`/api/koreader`](/en/api/koreader) |
+| `X-API-Key: shiori_t_…` | API token, only under [`/api/komga`](/en/api/komga) |
 
-An API token only opens `GET` routes outside `/api/me` and `/api/admin`, `PUT /api/volumes/{id}/progress` and the KOReader sync; elsewhere, 403 `token_forbidden`. With a temporary password, only `/api/me` and `/api/me/password` answer (403 `password_change_required`).
+An API token only opens `GET` routes outside `/api/me` and `/api/admin`, `PUT /api/volumes/{id}/progress` and the KOReader and Mihon routes; elsewhere, 403 `token_forbidden`. With a temporary password, only `/api/me` and `/api/me/password` answer (403 `password_change_required`).
 
 ```bash
 curl -H "Authorization: Bearer shiori_t_…" https://shiori.example/api/series
@@ -62,7 +63,7 @@ Route-specific codes are listed on each page.
 No authentication.
 
 ```json
-{ "status": "ok", "version": "1.5.2" }
+{ "status": "ok", "version": "1.6.0" }
 ```
 
 `version`: the installed release number (`1.0.0-rc.1` for a pre-release), otherwise the code version.
@@ -84,3 +85,4 @@ No authentication.
 | [Backups](/en/api/backups) | storage, backups, restore |
 | [OPDS catalog](/en/api/opds) | Atom feeds and volume downloads, for another app |
 | [KOReader sync](/en/api/koreader) | reading position exchanged with KOReader |
+| [Komga compatibility](/en/api/komga) | reading in Mihon |

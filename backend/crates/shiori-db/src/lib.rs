@@ -58,8 +58,9 @@ pub use accounts::{
 pub use backup::{RestoreError, temp_file};
 pub use bookmarks::{AddBookmark, Bookmark, MAX_NOTE, clean_note};
 pub use browse::{
-    ContinueItem, LibrarySummary, NewVolume, PageFile, PageInfo, PageSource, PublicationStatus,
-    ReadingStatus, SeriesDetail, SeriesSummary, SeriesVolume, VolumeDetail, VolumeLocation,
+    ContinueItem, LibrarySummary, NewVolume, PageAt, PageFile, PageInfo, PageSource,
+    PublicationStatus, ReadingStatus, SeriesDetail, SeriesSummary, SeriesVolume, VolumeDetail,
+    VolumeLocation,
 };
 pub use collections::{Collection, CollectionError, CollectionRef, MAX_COLLECTION_NAME};
 pub use health::{CodeCount, FileHealth, FileIssue, Health, HealthFilter, LibraryHealth};

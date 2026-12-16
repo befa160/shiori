@@ -1,5 +1,10 @@
 # Reading in another app
 
+Two ways, depending on the app:
+
+- **KOReader** (Android, e-readers): [download volumes](#connecting-the-app), then read them even without a network, [resuming at the same page](#resuming-at-the-same-page-with-koreader);
+- **Mihon** (Android): [read straight from the server](#reading-in-mihon).
+
 Shiori offers an **OPDS 1.2** catalog: a compatible app browses your libraries, searches for a series and downloads volumes. The catalog is designed for [KOReader](https://koreader.rocks/) (Android, e-readers); another OPDS 1.x app should work.
 
 ## Connecting the app
@@ -36,10 +41,30 @@ The last page sent wins. If you read a volume in KOReader without a network and 
 
 On opening, KOReader offers to move forward to Shiori's page. To go **back**, its default setting is to do nothing (**Sync behavior** in the same menu).
 
+## Reading in Mihon
+
+[Mihon](https://mihon.app/) reads your series page by page, without downloading them first. Shiori presents itself as a Komga server: the extension to install is **Komga**.
+
+1. In Shiori, **Account → API tokens**, create a token for Mihon and copy it, then copy the **Read in Mihon** address, for example `https://shiori.example/api/komga`.
+2. In Mihon, install the **Komga** extension. It comes from a third-party repository (Keiyoushi), which you add yourself in Mihon's settings.
+3. In the extension's settings, give the address to **Address** and the token to **API key**. Leave **Username** and **Password** empty.
+4. To bring the volumes you read back to Shiori: in Mihon's settings, under **Tracking**, turn on **Komga**.
+
+What goes between the two:
+
+- a volume **finished** in Mihon is marked as read in Shiori, **and so are all the ones before it**: Mihon only sends the highest number read. A volume read in Shiori is also read in Mihon once it refreshes its tracking;
+- the **current page** does not travel: Mihon does not send it;
+- neither does "mark as unread", and volumes read in Mihon do not count in your statistics.
+
+When numbers repeat (volumes and chapters mixed) or start at 0, Mihon follows the position of the volume in the series; its name keeps the real number.
+
+The Komga extension is written by others: one of its updates may require a fix in Shiori.
+
 ## Limits
 
-- Outside KOReader, the page you reach in the other app **does not come back** to Shiori: OPDS has no provision for it.
+- Outside KOReader and Mihon, the page you reach in the other app **does not come back** to Shiori: OPDS has no provision for it.
 - KOReader does not show the AVIF pages of an archive: Shiori sends it no position on those pages.
 - In KOReader, keep recognizing documents by their content (**Binary**, the default), not by their name.
 - Volumes are downloaded whole; page-by-page reading (the PSE extension) is not offered.
+- In Mihon, the **Books** search and opening a series in the built-in browser do not work; **Read lists** stays empty, as Shiori has none.
 - Deleting the token cuts off the app; volumes already downloaded stay on it.

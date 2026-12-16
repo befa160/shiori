@@ -27,10 +27,10 @@ pub(crate) const IMMUTABLE: &str = "private, max-age=31536000, immutable";
 /// Pages suivantes rendues d'avance à chaque page redimensionnée demandée (lot 10.4).
 const PREFETCH: i64 = 5;
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
 pub(super) struct ImageQuery {
-    w: Option<String>,
-    f: Option<String>,
+    pub(super) w: Option<String>,
+    pub(super) f: Option<String>,
 }
 
 /// Largeur et format demandés, validés contre les listes fermées ; `None` = originale.

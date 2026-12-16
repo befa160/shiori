@@ -28,7 +28,7 @@ const ACQUISITION: &str = "application/atom+xml;profile=opds-catalog;kind=acquis
 const SEARCH: &str = "application/opensearchdescription+xml";
 /// Préfixe des types des archives de BD : jamais recompressées (voir `server::router`).
 pub(super) const COMIC: &str = "application/vnd.comicbook";
-const PER_PAGE: usize = 50;
+pub(super) const PER_PAGE: usize = 50;
 /// `atom:updated` est obligatoire : date donnée quand aucune n'est connue.
 const UNDATED: &str = "1970-01-01T00:00:00Z";
 
@@ -283,18 +283,20 @@ pub(super) async fn series_list(
     }
     if let Some(q) = &query.q {
         let wanted = normalize(q);
-        let found = |name: &String| normalize(name).contains(&wanted);
-        // Rien d'autre que de la ponctuation : aucun résultat, plutôt que toutes les séries.
-        list.retain(|s| {
-            !wanted.is_empty()
-                && (found(&s.name) || s.alt_titles.iter().chain(&s.authors).any(found))
-        });
+        list.retain(|s| found(s, &wanted));
         title = q.clone();
     }
     let more = paginate(&mut list, query.page);
     let entries = list.iter().map(|s| series_entry(s, me.language)).collect();
     let next = more.then(|| next_page(&uri, query.page));
     feed(NAVIGATION, &uri, title, entries, next)
+}
+
+/// La série a-t-elle `wanted` (déjà normalisé) dans un titre ou un auteur ? Rien d'autre que de la
+/// ponctuation : aucun résultat, plutôt que toutes les séries.
+pub(super) fn found(s: &SeriesSummary, wanted: &str) -> bool {
+    let has = |name: &String| normalize(name).contains(wanted);
+    !wanted.is_empty() && (has(&s.name) || s.alt_titles.iter().chain(&s.authors).any(has))
 }
 
 fn people(names: impl IntoIterator<Item = String>) -> Vec<Person> {
@@ -401,7 +403,7 @@ pub(super) async fn new_volumes(
 }
 
 /// Nom d'un tome dans sa série, comme dans l'interface (`web/src/browse/labels.ts`).
-fn volume_label(v: &SeriesVolume, language: Language) -> String {
+pub(super) fn volume_label(v: &SeriesVolume, language: Language) -> String {
     let t = |fr, en| tr(language, fr, en);
     let Some(number) = v.number else {
         return match v.kind {
@@ -468,7 +470,7 @@ fn volume_entry(v: &SeriesVolume, series: &str, authors: &[String], language: La
     }
 }
 
-fn media_type(format: &str) -> &'static str {
+pub(super) fn media_type(format: &str) -> &'static str {
     match format {
         "cbr" => "application/vnd.comicbook-rar",
         "pdf" => "application/pdf",
