@@ -15,6 +15,7 @@ SQLite (`sqlx`, `sqlite-bundled`), un fichier `shiori.db` en mode WAL, migration
 | `users`, `sessions`, `user_libraries` | comptes (Argon2id, rôle), sessions (hash BLAKE3 du jeton, 90 jours glissants), bibliothèques ouvertes à un lecteur |
 | `user_totp`, `user_recovery_codes` | secret TOTP d'un compte (dernier pas accepté), codes de secours (hash BLAKE3, usage unique) |
 | `api_tokens` | jetons d'API (`shiori_t_` + 256 bits, seul le hash BLAKE3 gardé, préfixe, expiration facultative) |
+| `koreader_documents`, `koreader_devices` | empreinte KOReader d'un tome téléchargé par OPDS ; appareil KOReader qui a envoyé la dernière position |
 | `reading_progress` | page lue par compte et par tome |
 | `reading_activity` | pages, temps et tomes terminés par compte et par jour (statistiques) |
 | `user_series_settings`, `user_settings` | réglages de lecture d'une série et préférences (langue, thème, sens des pages), par compte |

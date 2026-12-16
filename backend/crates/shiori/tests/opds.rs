@@ -1,4 +1,5 @@
 //! Catalogue OPDS (1.6a) : connexion par jeton, flux, recherche, couvertures, téléchargement.
+//! Position de lecture avec KOReader (1.6b) : du téléchargement d'un tome à sa page.
 
 mod common;
 
@@ -12,6 +13,7 @@ use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
 use http_body_util::BodyExt;
 use quick_xml::events::Event;
+use serde_json::{Value, json};
 use shiori::cache::Images;
 use shiori::server::App;
 use shiori_core::ScanOptions;
@@ -90,11 +92,21 @@ impl Fixture {
     }
 
     async fn send(&self, uri: &str, headers: &[(&str, &str)]) -> (StatusCode, HeaderMap, Vec<u8>) {
-        let mut request = Request::builder().uri(uri);
+        self.request("GET", uri, headers, Body::empty()).await
+    }
+
+    async fn request(
+        &self,
+        method: &str,
+        uri: &str,
+        headers: &[(&str, &str)],
+        body: Body,
+    ) -> (StatusCode, HeaderMap, Vec<u8>) {
+        let mut request = Request::builder().method(method).uri(uri);
         for (name, value) in headers {
             request = request.header(*name, *value);
         }
-        let request = request.body(Body::empty()).unwrap();
+        let request = request.body(body).unwrap();
         let response = self.app.clone().oneshot(request).await.unwrap();
         let (parts, body) = response.into_parts();
         let bytes = body.collect().await.unwrap().to_bytes().to_vec();
@@ -399,4 +411,135 @@ async fn search_ignores_case_and_accents_and_long_lists_have_pages() {
     let last = f.feed(&next).await;
     assert_eq!(last.entries(), ["Série 50"]);
     assert!(last.hrefs("next").is_empty());
+}
+
+/// Requête de KOReader : jeton en nom d'utilisateur, mot de passe haché (ignoré).
+async fn koreader(f: &Fixture, method: &str, path: &str, body: Value) -> (StatusCode, Value) {
+    let headers = [
+        ("x-auth-user", f.token.as_str()),
+        ("x-auth-key", "098f6bcd4621d373cade4e832627b4f6"),
+        ("accept", "application/vnd.koreader.v1+json"),
+    ];
+    let body = match body {
+        Value::Null => Body::empty(),
+        body => Body::from(body.to_string()),
+    };
+    let uri = format!("/api/koreader{path}");
+    let (status, _, answer) = f.request(method, &uri, &headers, body).await;
+    (status, serde_json::from_slice(&answer).unwrap())
+}
+
+async fn push(f: &Fixture, document: &str, progress: &str) {
+    let body = json!({ "document": document, "progress": progress, "percentage": 0.5,
+        "device": "Tab A9", "device_id": "ABC", "metadata": { "title": "ignoré" } });
+    let (status, answer) = koreader(f, "PUT", "/syncs/progress", body).await;
+    assert_eq!(
+        (status, &answer["document"]),
+        (StatusCode::OK, &json!(document))
+    );
+}
+
+async fn pull(f: &Fixture, document: &str) -> Value {
+    let path = format!("/syncs/progress/{document}");
+    let (status, answer) = koreader(f, "GET", &path, Value::Null).await;
+    assert_eq!(status, StatusCode::OK);
+    answer
+}
+
+#[tokio::test]
+async fn koreader_only_signs_in_with_an_api_token() {
+    let f = fixture().await;
+    let (status, answer) = koreader(&f, "GET", "/users/auth", Value::Null).await;
+    assert_eq!(
+        (status, &answer["authorized"]),
+        (StatusCode::OK, &json!("OK"))
+    );
+    let session = f.db.create_session(f.user, "tests").await.unwrap().token;
+    let bearer = format!("Bearer {}", f.token);
+    for headers in [
+        vec![],
+        vec![("x-auth-user", "bob")],
+        vec![("x-auth-user", session.as_str())],
+        vec![("x-auth-user", "shiori_t_inconnu")],
+        vec![("authorization", bearer.as_str())],
+    ] {
+        let (status, ..) = f.send("/api/koreader/users/auth", &headers).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "{headers:?}");
+    }
+    // Ce nom d'utilisateur n'ouvre rien d'autre.
+    let headers = [("x-auth-user", f.token.as_str()), ("cookie", "a=1")];
+    let (status, ..) = f.send("/api/series", &headers).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+async fn a_position_travels_both_ways_with_koreader() {
+    let f = fixture().await;
+    // `ch 2/` passe avant `ch/` pour KOReader, après pour nous ; il ne montre pas l'AVIF.
+    let folder = f.root.join("Série");
+    std::fs::create_dir_all(&folder).unwrap();
+    let images: Vec<_> = (0..3).map(|i| jpeg(60, 90, page_color(i))).collect();
+    let entries = [
+        ("ch/1.jpg", images[0].as_slice(), STORED),
+        ("ch 2/1.jpg", &images[1], STORED),
+        ("ch/2.jpg", &images[2], STORED),
+        ("ch/3.avif", b"avif", STORED),
+    ];
+    let path = write_zip(&folder, "Tome 1.cbz", &entries);
+    let id = f.scan(&path).await;
+    let volume = id.parse().unwrap();
+    let me = f.db.viewer(f.user).await.unwrap();
+    let pages = f.db.pages_of(&me, &volume).await.unwrap().unwrap();
+    assert_eq!(pages.len(), 4, "ch/1, ch/2, ch/3.avif, ch 2/1");
+    let mut file = std::fs::File::open(&path).unwrap();
+    let document = shiori_core::koreader::fingerprint(&mut file).unwrap();
+
+    // Pas encore téléchargé par le catalogue : accepté, mais rien n'est enregistré.
+    push(&f, &document, "2").await;
+    assert_eq!(pull(&f, &document).await, json!({}));
+    assert_eq!(f.db.progress(&me, &volume).await.unwrap(), None);
+
+    let uri = format!("/api/opds/volumes/{id}/file");
+    assert_eq!(f.status(&uri).await, StatusCode::OK);
+    assert_eq!(pull(&f, &document).await, json!({}), "jamais ouvert");
+
+    // Sa page 2 est ch/1.jpg, notre première.
+    push(&f, &document, "2").await;
+    let progress = f.db.progress(&me, &volume).await.unwrap().unwrap();
+    assert_eq!(progress.page_id, pages[0].id);
+    let answer = pull(&f, &document).await;
+    assert_eq!(answer["progress"], json!(2));
+    assert_eq!(answer["percentage"], json!(2.0 / 3.0));
+    assert_eq!(answer["device"], json!("Tab A9"));
+    assert_eq!(answer["device_id"], json!("ABC"));
+    assert!(answer["timestamp"].as_i64().unwrap() > 1_700_000_000);
+
+    // Lu ensuite dans Shiori : la position n'est plus celle de l'appareil.
+    tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+    let page = pages[1].id.parse().unwrap();
+    f.db.save_progress(&me, &volume, &page).await.unwrap();
+    let answer = pull(&f, &document).await;
+    assert_eq!(answer["progress"], json!(3));
+    assert_eq!(answer["device"], json!("Shiori"));
+    let avif = pages[2].id.parse().unwrap();
+    f.db.save_progress(&me, &volume, &avif).await.unwrap();
+    assert_eq!(pull(&f, &document).await, json!({}), "absente de KOReader");
+
+    // Trop loin : sa dernière page. Un chemin dans un livre : rien ne change.
+    push(&f, &document, "99").await;
+    push(&f, &document, "/body/p[3]").await;
+    let progress = f.db.progress(&me, &volume).await.unwrap().unwrap();
+    assert_eq!(progress.page_id, pages[1].id);
+
+    let (status, answer) = koreader(&f, "PUT", "/syncs/progress", json!({})).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(answer["code"], json!("invalid_body"));
+
+    // Bibliothèque retirée au compte : le document redevient inconnu.
+    let change = UserChange {
+        libraries: Some(vec![]),
+        ..UserChange::default()
+    };
+    f.db.update_user(f.user, change).await.unwrap();
+    assert_eq!(pull(&f, &document).await, json!({}));
 }

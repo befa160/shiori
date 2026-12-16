@@ -6,6 +6,7 @@
 pub mod archive;
 pub mod id;
 pub mod integrity;
+pub mod koreader;
 pub mod metadata;
 pub mod name;
 pub mod order;

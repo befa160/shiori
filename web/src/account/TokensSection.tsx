@@ -48,7 +48,6 @@ export function TokensSection() {
   const { t } = useTranslation()
   const tokens = useQuery({ queryKey: KEY, queryFn: ({ signal }) => api.tokens({ signal }) })
   const [creating, setCreating] = useState(false)
-  const catalog = `${window.location.origin}/api/opds`
   return (
     <section aria-labelledby="account-tokens" className="space-y-3 rounded-md bg-card p-4">
       <h2 id="account-tokens" className="text-lg font-semibold">
@@ -68,25 +67,35 @@ export function TokensSection() {
         <Plus aria-hidden />
         {t('tokens.new')}
       </Button>
-      <div className="space-y-1">
-        <h3 className="text-sm font-medium">{t('tokens.opds')}</h3>
-        <p className="text-sm text-muted-foreground">{t('tokens.opdsHelp')}</p>
-        <div className="flex items-center gap-2 rounded-md bg-muted p-3">
-          <code className="flex-1 font-mono text-sm break-all select-all">{catalog}</code>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={t('tokens.opdsCopy')}
-            onClick={() => void copy(catalog, t('tokens.opdsCopied'), t('tokens.opdsCopyFailed'))}
-          >
-            <Copy aria-hidden />
-          </Button>
-        </div>
-      </div>
+      <Address title={t('tokens.opds')} help={t('tokens.opdsHelp')} path="/api/opds" copyLabel={t('tokens.opdsCopy')} />
+      <Address title={t('tokens.koreader')} help={t('tokens.koreaderHelp')} path="/api/koreader" copyLabel={t('tokens.koreaderCopy')} />
       <Dialog open={creating} onOpenChange={setCreating}>
         {creating && <NewToken onDone={() => setCreating(false)} />}
       </Dialog>
     </section>
+  )
+}
+
+/** Adresse à donner à une autre application, avec un bouton pour la copier. */
+function Address({ title, help, path, copyLabel }: { title: string; help: string; path: string; copyLabel: string }) {
+  const { t } = useTranslation()
+  const address = `${window.location.origin}${path}`
+  return (
+    <div className="space-y-1">
+      <h3 className="text-sm font-medium">{title}</h3>
+      <p className="text-sm text-muted-foreground">{help}</p>
+      <div className="flex items-center gap-2 rounded-md bg-muted p-3">
+        <code className="flex-1 font-mono text-sm break-all select-all">{address}</code>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={copyLabel}
+          onClick={() => void copy(address, t('tokens.addressCopied'), t('tokens.addressCopyFailed'))}
+        >
+          <Copy aria-hidden />
+        </Button>
+      </div>
+    </div>
   )
 }
 

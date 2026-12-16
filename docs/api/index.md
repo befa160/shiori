@@ -12,8 +12,9 @@ Toutes les routes exigent une session, sauf `GET /api/health` et `/api/auth/*`. 
 | `Authorization: Bearer <jeton de session>` | application native (`"client": "app"` à la connexion) |
 | `Authorization: Bearer shiori_t_…` | [jeton d'API](/api/account#jetons-d-api) : lecture et progression seulement |
 | `Authorization: Basic …` | jeton d'API comme mot de passe, sous [`/api/opds`](/api/opds) seulement |
+| `x-auth-user: shiori_t_…` | jeton d'API, sous [`/api/koreader`](/api/koreader) seulement |
 
-Un jeton d'API n'ouvre que les `GET` hors `/api/me` et `/api/admin`, et `PUT /api/volumes/{id}/progress` ; ailleurs, 403 `token_forbidden`. Avec un mot de passe provisoire, seules `/api/me` et `/api/me/password` répondent (403 `password_change_required`).
+Un jeton d'API n'ouvre que les `GET` hors `/api/me` et `/api/admin`, `PUT /api/volumes/{id}/progress` et la synchronisation KOReader ; ailleurs, 403 `token_forbidden`. Avec un mot de passe provisoire, seules `/api/me` et `/api/me/password` répondent (403 `password_change_required`).
 
 ```bash
 curl -H "Authorization: Bearer shiori_t_…" https://shiori.example/api/series
@@ -61,7 +62,7 @@ Les codes propres à une route sont listés sur sa page.
 Sans authentification.
 
 ```json
-{ "status": "ok", "version": "1.5.1" }
+{ "status": "ok", "version": "1.5.2" }
 ```
 
 `version` : le numéro de la release installée (`1.0.0-rc.1` pour une préversion), sinon la version du code.
@@ -82,3 +83,4 @@ Sans authentification.
 | [Réglages](/api/settings) | réglages de l'instance |
 | [Sauvegardes](/api/backups) | stockage, sauvegardes, restauration |
 | [Catalogue OPDS](/api/opds) | flux Atom et téléchargement des tomes, pour une autre application |
+| [Synchronisation KOReader](/api/koreader) | position de lecture échangée avec KOReader |

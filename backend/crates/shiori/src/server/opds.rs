@@ -2,6 +2,8 @@
 //! une autre application (KOReader, Panels). Lecture seule, avec un jeton d'API présenté en
 //! `Basic` (voir `auth::require_session`).
 
+use std::fs::File;
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use axum::body::Body;
@@ -10,7 +12,7 @@ use axum::extract::{Path, Query, Request, State};
 use axum::http::{HeaderValue, StatusCode, Uri, header};
 use axum::response::{IntoResponse, Response};
 use serde::{Deserialize, Serialize};
-use shiori_core::{NameKind, Status};
+use shiori_core::{NameKind, Status, VolumeId, koreader};
 use shiori_db::{Language, SeriesSummary, SeriesVolume};
 use shiori_meta::normalize;
 use tower::ServiceExt;
@@ -488,6 +490,10 @@ pub(super) async fn file(
         .await?
         .ok_or_else(|| ApiError::not_found("tome"))?;
     let (path, _) = ready(&app.db.volume_file(&id).await?)?;
+    // Pour reconnaître le tome quand KOReader enverra sa position ; un échec ne prive pas du fichier.
+    if let Err(e) = remember(&app, &id, path.clone()).await {
+        tracing::warn!(volume = %id, "empreinte KOReader non enregistrée : {e}");
+    }
     let mut response = ServeFile::new(path)
         .oneshot(request)
         .await
@@ -509,6 +515,13 @@ pub(super) async fn file(
     }
     headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     Ok(response)
+}
+
+async fn remember(app: &App, id: &VolumeId, path: PathBuf) -> anyhow::Result<()> {
+    let fingerprint =
+        tokio::task::spawn_blocking(move || koreader::fingerprint(&mut File::open(path)?))
+            .await??;
+    Ok(app.db.remember_koreader(&fingerprint, id).await?)
 }
 
 /// `Content-Disposition` avec le vrai nom (RFC 6266), et un nom ASCII pour les vieux clients.

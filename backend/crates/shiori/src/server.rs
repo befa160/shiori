@@ -48,6 +48,7 @@ mod bookmarks;
 mod collections;
 mod images;
 mod invites;
+mod koreader;
 mod libraries;
 mod metadata;
 mod opds;
@@ -493,6 +494,12 @@ pub fn router(app: Arc<App>, hosts: Option<Vec<String>>) -> Router {
         .route("/api/admin/scans/current/cancel", post(cancel_scan))
         .route("/api/admin/scans/{id}", get(scan))
         .route("/api/admin/scans/{id}/logs", get(scan_logs))
+        .route("/api/koreader/users/auth", get(koreader::authorize))
+        .route("/api/koreader/syncs/progress", put(koreader::save))
+        .route(
+            "/api/koreader/syncs/progress/{document}",
+            get(koreader::position),
+        )
         .route("/api/opds", get(opds::root))
         // Adresse tapée à la main dans l'application : avec ou sans barre finale.
         .route("/api/opds/", get(opds::root))
