@@ -88,6 +88,8 @@ export default defineConfig({
   // http://localhost:7878 : l'adresse de Shiori chez le lecteur, pas une page du site.
   ignoreDeadLinks: 'localhostLinks',
   lastUpdated: true,
+  // sitemap.xml, à déclarer dans la Search Console ; le chemin de `base` doit y être répété.
+  sitemap: { hostname: 'https://befa160.github.io/shiori/' },
   head: [
     ['link', { rel: 'icon', type: 'image/svg+xml', href: '/shiori/favicon.svg' }],
     // Propriété du site dans la Search Console de Google : la retirer annule la validation.
