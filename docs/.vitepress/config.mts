@@ -88,7 +88,11 @@ export default defineConfig({
   // http://localhost:7878 : l'adresse de Shiori chez le lecteur, pas une page du site.
   ignoreDeadLinks: 'localhostLinks',
   lastUpdated: true,
-  head: [['link', { rel: 'icon', type: 'image/svg+xml', href: '/shiori/favicon.svg' }]],
+  head: [
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/shiori/favicon.svg' }],
+    // Propriété du site dans la Search Console de Google : la retirer annule la validation.
+    ['meta', { name: 'google-site-verification', content: 'PXc6BXKddfBGXGqFrraDuoJqUL5qbDnoPLSymlzTpaI' }],
+  ],
   markdown: {
     // ```mermaid → composant rendu dans le navigateur (theme/Mermaid.vue).
     config(md) {
