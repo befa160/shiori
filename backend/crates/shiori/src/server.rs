@@ -33,6 +33,7 @@ use tokio::net::TcpListener;
 use tokio::sync::Semaphore;
 use tower::ServiceExt;
 use tower_http::compression::CompressionLayer;
+use tower_http::compression::predicate::{DefaultPredicate, NotForContentType, Predicate};
 use tower_http::trace::TraceLayer;
 
 use crate::backup::Backups;
@@ -49,6 +50,7 @@ mod images;
 mod invites;
 mod libraries;
 mod metadata;
+mod opds;
 mod scans;
 mod series;
 mod settings;
@@ -491,6 +493,18 @@ pub fn router(app: Arc<App>, hosts: Option<Vec<String>>) -> Router {
         .route("/api/admin/scans/current/cancel", post(cancel_scan))
         .route("/api/admin/scans/{id}", get(scan))
         .route("/api/admin/scans/{id}/logs", get(scan_logs))
+        .route("/api/opds", get(opds::root))
+        // Adresse tapée à la main dans l'application : avec ou sans barre finale.
+        .route("/api/opds/", get(opds::root))
+        .route("/api/opds/search.xml", get(opds::search))
+        .route("/api/opds/continue", get(opds::continue_reading))
+        .route("/api/opds/new", get(opds::new_volumes))
+        .route("/api/opds/series", get(opds::series_list))
+        .route("/api/opds/series/{id}", get(opds::series))
+        .route("/api/opds/volumes/{id}/file", get(opds::file))
+        // Mêmes images, là où l'application peut présenter son jeton en `Basic`.
+        .route("/api/opds/pages/{id}/image", get(page_image))
+        .route("/api/opds/covers/{id}", get(cover))
         .fallback(crate::web::fallback)
         .method_not_allowed_fallback(async || {
             ApiError::new(
@@ -505,7 +519,15 @@ pub fn router(app: Arc<App>, hosts: Option<Vec<String>>) -> Router {
         ))
         // Front (JS, CSS) et JSON compressés (brotli ou gzip, selon le navigateur) : environ trois
         // fois moins à transférer. Les images, déjà compressées, sont exclues par défaut.
-        .layer(CompressionLayer::new())
+        // Ni les tomes téléchargés (OPDS), déjà compressés eux aussi : des gigaoctets de calcul pour
+        // rien, et plus de reprise possible.
+        .layer(
+            CompressionLayer::new().compress_when(
+                DefaultPredicate::new()
+                    .and(NotForContentType::const_new(opds::COMIC))
+                    .and(NotForContentType::const_new("application/pdf")),
+            ),
+        )
         .layer(middleware::from_fn(same_site_writes_only))
         .layer(TraceLayer::new_for_http())
         .with_state(app);

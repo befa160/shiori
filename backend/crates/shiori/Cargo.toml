@@ -12,6 +12,7 @@ workspace = true
 [dependencies]
 anyhow.workspace = true
 axum.workspace = true
+base64.workspace = true
 clap.workspace = true
 comfy-table.workspace = true
 directories.workspace = true
@@ -22,6 +23,7 @@ image.workspace = true
 imagesize.workspace = true
 notify.workspace = true
 qrcode.workspace = true
+quick-xml.workspace = true
 ravif.workspace = true
 rust-embed.workspace = true
 serde.workspace = true

@@ -14,6 +14,7 @@ function sidebar(p: string, t: Record<string, string>): DefaultTheme.Sidebar {
       { text: t.diagnostics, link: `${p}/guide/diagnostics` },
       { text: t.accounts, link: `${p}/guide/accounts` },
       { text: t.settings, link: `${p}/guide/settings` },
+      { text: t.otherApps, link: `${p}/guide/other-apps` },
     ] },
   ]
   const install = [
@@ -48,6 +49,7 @@ function sidebar(p: string, t: Record<string, string>): DefaultTheme.Sidebar {
       { text: t.health, link: `${p}/api/health` },
       { text: t.settings, link: `${p}/api/settings` },
       { text: t.backup, link: `${p}/api/backups` },
+      { text: 'OPDS', link: `${p}/api/opds` },
     ] },
     { text: t.development, items: [{ text: t.contributing, link: `${p}/development/` }] },
   ]
@@ -63,6 +65,7 @@ function sidebar(p: string, t: Record<string, string>): DefaultTheme.Sidebar {
 const fr = {
   guide: 'Guide', firstSteps: 'Premiers pas', libraries: 'Bibliothèques', reading: 'Lire', metadata: 'Métadonnées',
   scans: 'Scans, surveillance, santé', diagnostics: 'Codes de diagnostic', accounts: 'Comptes et sécurité', settings: 'Réglages',
+  otherApps: 'Autres applications',
   installation: 'Installation', quickStart: 'Démarrage rapide', configuration: 'Configuration', network: 'Réseau et HTTPS',
   backup: 'Sauvegardes', troubleshooting: 'En cas de problème', technical: 'Technique', overview: "Vue d'ensemble",
   archives: 'Archives et scan', database: 'Base de données', security: 'Sécurité', quality: 'Tests, CI, versions',
@@ -72,6 +75,7 @@ const fr = {
 const en = {
   guide: 'Guide', firstSteps: 'First steps', libraries: 'Libraries', reading: 'Reading', metadata: 'Metadata',
   scans: 'Scans, watching, health', diagnostics: 'Diagnostic codes', accounts: 'Accounts and security', settings: 'Settings',
+  otherApps: 'Other apps',
   installation: 'Installation', quickStart: 'Quick start', configuration: 'Configuration', network: 'Network and HTTPS',
   backup: 'Backups', troubleshooting: 'Troubleshooting', technical: 'Technical', overview: 'Overview',
   archives: 'Archives and scan', database: 'Database', security: 'Security', quality: 'Tests, CI, versions',

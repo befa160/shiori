@@ -4,13 +4,14 @@ Shiori expose une API JSON sous `/api`. L'application web n'utilise rien d'autre
 
 ## Authentification
 
-Toutes les routes exigent une session, sauf `GET /api/health` et `/api/auth/*`. Trois façons de s'authentifier :
+Toutes les routes exigent une session, sauf `GET /api/health` et `/api/auth/*`. Quatre façons de s'authentifier :
 
 | Moyen | Usage |
 |---|---|
 | Cookie `shiori_session` | navigateur, posé par `POST /api/auth/login` |
 | `Authorization: Bearer <jeton de session>` | application native (`"client": "app"` à la connexion) |
 | `Authorization: Bearer shiori_t_…` | [jeton d'API](/api/account#jetons-d-api) : lecture et progression seulement |
+| `Authorization: Basic …` | jeton d'API comme mot de passe, sous [`/api/opds`](/api/opds) seulement |
 
 Un jeton d'API n'ouvre que les `GET` hors `/api/me` et `/api/admin`, et `PUT /api/volumes/{id}/progress` ; ailleurs, 403 `token_forbidden`. Avec un mot de passe provisoire, seules `/api/me` et `/api/me/password` répondent (403 `password_change_required`).
 
@@ -60,7 +61,7 @@ Les codes propres à une route sont listés sur sa page.
 Sans authentification.
 
 ```json
-{ "status": "ok", "version": "1.5.0" }
+{ "status": "ok", "version": "1.5.1" }
 ```
 
 `version` : le numéro de la release installée (`1.0.0-rc.1` pour une préversion), sinon la version du code.
@@ -80,3 +81,4 @@ Sans authentification.
 | [Santé](/api/health) | état des bibliothèques, fichiers à réparer |
 | [Réglages](/api/settings) | réglages de l'instance |
 | [Sauvegardes](/api/backups) | stockage, sauvegardes, restauration |
+| [Catalogue OPDS](/api/opds) | flux Atom et téléchargement des tomes, pour une autre application |

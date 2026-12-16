@@ -705,6 +705,11 @@ export const fr = {
     revokeTitle: 'Supprimer le jeton {{name}} ?',
     revokeDescription: 'Le logiciel qui s’en sert n’aura plus accès à Shiori.',
     revokeFailed: 'Jeton non supprimé',
+    opds: 'Catalogue OPDS',
+    opdsHelp: "Pour parcourir et télécharger vos tomes dans KOReader ou une autre application OPDS : donnez-lui cette adresse, un nom d'utilisateur au choix et un jeton comme mot de passe.",
+    opdsCopy: "Copier l'adresse du catalogue",
+    opdsCopied: 'Adresse copiée',
+    opdsCopyFailed: "Copie impossible : sélectionnez l'adresse",
   },
   invite: {
     new: 'Inviter',

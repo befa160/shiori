@@ -4,13 +4,14 @@ Shiori exposes a JSON API under `/api`. The web app uses nothing else: whatever 
 
 ## Authentication
 
-Every route requires a session, except `GET /api/health` and `/api/auth/*`. Three ways to authenticate:
+Every route requires a session, except `GET /api/health` and `/api/auth/*`. Four ways to authenticate:
 
 | Means | Use |
 |---|---|
 | `shiori_session` cookie | browser, set by `POST /api/auth/login` |
 | `Authorization: Bearer <session token>` | native app (`"client": "app"` when signing in) |
 | `Authorization: Bearer shiori_t_…` | [API token](/en/api/account#api-tokens): reading and progress only |
+| `Authorization: Basic …` | API token as the password, only under [`/api/opds`](/en/api/opds) |
 
 An API token only opens `GET` routes outside `/api/me` and `/api/admin`, and `PUT /api/volumes/{id}/progress`; elsewhere, 403 `token_forbidden`. With a temporary password, only `/api/me` and `/api/me/password` answer (403 `password_change_required`).
 
@@ -60,7 +61,7 @@ Route-specific codes are listed on each page.
 No authentication.
 
 ```json
-{ "status": "ok", "version": "1.5.0" }
+{ "status": "ok", "version": "1.5.1" }
 ```
 
 `version`: the installed release number (`1.0.0-rc.1` for a pre-release), otherwise the code version.
@@ -80,3 +81,4 @@ No authentication.
 | [Health](/en/api/health) | library state, files to repair |
 | [Settings](/en/api/settings) | instance settings |
 | [Backups](/en/api/backups) | storage, backups, restore |
+| [OPDS catalog](/en/api/opds) | Atom feeds and volume downloads, for another app |

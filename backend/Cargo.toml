@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*"]
 
 [workspace.package]
-version = "1.5.0"
+version = "1.5.1"
 edition = "2024"
 license = "MIT"
 repository = "https://github.com/befa160/shiori"
@@ -45,6 +45,8 @@ notify = "9.0"
 shiori-db = { path = "crates/shiori-db" }
 shiori-core = { path = "crates/shiori-core" }
 shiori-meta = { path = "crates/shiori-meta" }
+# En-tête `Authorization: Basic` du catalogue OPDS.
+base64 = "0.23"
 blake3 = { version = "1.8", default-features = false, features = ["std", "pure"] }
 thiserror = "2.0"
 # Double authentification (lot 7.5) : TOTP RFC 6238, et le QR de l'enrôlement en SVG (sans image).

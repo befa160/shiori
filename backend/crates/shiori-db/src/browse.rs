@@ -148,6 +148,11 @@ pub struct SeriesVolume {
     pub page_count: i64,
     pub cover_page_id: Option<String>,
     pub file_name: String,
+    /// `cbz`, `cbr` ou `pdf`, et date d'ajout : pour le catalogue OPDS, absents du JSON.
+    #[serde(skip)]
+    pub format: String,
+    #[serde(skip)]
+    pub added_at: Option<String>,
     /// Rempli seulement dans le détail d'une série.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub progress: Option<Progress>,
@@ -254,7 +259,7 @@ macro_rules! located_volumes {
     ($filter:literal) => {
         concat!(
             "SELECT l.series_id, l.path, l.kind, l.number, l.number_end, v.id AS volume_id,
-                    v.status, v.page_count, v.added_at,
+                    v.status, v.page_count, v.added_at, v.format,
                     COALESCE(
                       (SELECT p.id FROM volume_edits e
                        JOIN pages p ON p.id = json_extract(e.edited, '$.cover_page_id')
@@ -271,7 +276,6 @@ macro_rules! located_volumes {
 
 struct Located {
     series_id: i64,
-    added_at: Option<String>,
     path: String,
     parsed: ParsedName,
     volume: SeriesVolume,
@@ -284,7 +288,6 @@ fn located(row: &SqliteRow) -> Result<Located, Error> {
     let file_name = path.rsplit('/').next().unwrap_or_default().to_owned();
     Ok(Located {
         series_id: row.get("series_id"),
-        added_at: row.get("added_at"),
         parsed: ParsedName {
             folder: None,
             series: String::new(),
@@ -301,6 +304,8 @@ fn located(row: &SqliteRow) -> Result<Located, Error> {
             page_count: row.get("page_count"),
             cover_page_id: row.get("cover"),
             file_name,
+            format: row.get("format"),
+            added_at: row.get("added_at"),
             progress: None,
             title: None,
         },
@@ -659,7 +664,7 @@ impl Db {
         let rows = in_series_order(rows);
         let mut latest: HashMap<i64, &str> = HashMap::new();
         for r in &rows {
-            let at = r.added_at.as_deref().unwrap_or_default();
+            let at = r.volume.added_at.as_deref().unwrap_or_default();
             let e = latest.entry(r.series_id).or_default();
             *e = (*e).max(at);
         }
@@ -672,7 +677,7 @@ impl Db {
                     series_name: name.clone(),
                     library_id: *library_id,
                     volume: r.volume.clone(),
-                    added_at: r.added_at.clone()?,
+                    added_at: r.volume.added_at.clone()?,
                 })
             })
             .collect();
@@ -839,6 +844,38 @@ impl Db {
         .collect()
     }
 
+    /// Où lire un tome : le premier emplacement resté tel que scanné. La visibilité est vérifiée
+    /// par l'appelant.
+    pub async fn volume_file(&self, volume: &VolumeId) -> Result<PageFile, Error> {
+        let locations = sqlx::query(
+            "SELECT path, size, mtime_ns FROM file_locations WHERE volume_id = ? ORDER BY path",
+        )
+        .bind(volume.to_string())
+        .fetch_all(&self.pool)
+        .await?;
+        let locations: Vec<(PathBuf, Stamp)> = locations
+            .iter()
+            .map(|l| {
+                let path = PathBuf::from(l.get::<String, _>("path"));
+                (path, (l.get("size"), l.get("mtime_ns")))
+            })
+            .collect();
+        // Un `stat` sur un NAS lent bloquerait un fil de tokio, donc toute l'API.
+        tokio::task::spawn_blocking(move || {
+            let mut file = PageFile::Missing;
+            for (path, known) in locations {
+                match stamp(&path) {
+                    Some(found) if found == known => return PageFile::Ready(path, found),
+                    Some(_) => file = PageFile::Changed,
+                    None => {}
+                }
+            }
+            file
+        })
+        .await
+        .map_err(|e| Error::Io(std::io::Error::other(e)))
+    }
+
     pub async fn page_source(
         &self,
         viewer: &Viewer,
@@ -860,35 +897,10 @@ impl Db {
         {
             return Ok(None);
         }
-        let locations = sqlx::query(
-            "SELECT path, size, mtime_ns FROM file_locations WHERE volume_id = ? ORDER BY path",
-        )
-        .bind(page.get::<&str, _>("volume_id"))
-        .fetch_all(&self.pool)
-        .await?;
-        let locations: Vec<(PathBuf, Stamp)> = locations
-            .iter()
-            .map(|l| {
-                let path = PathBuf::from(l.get::<String, _>("path"));
-                (path, (l.get("size"), l.get("mtime_ns")))
-            })
-            .collect();
-        // Un `stat` sur un NAS lent bloquerait un fil de tokio, donc toute l'API.
-        let file = tokio::task::spawn_blocking(move || {
-            let mut file = PageFile::Missing;
-            for (path, known) in locations {
-                match stamp(&path) {
-                    Some(found) if found == known => return PageFile::Ready(path, found),
-                    Some(_) => file = PageFile::Changed,
-                    None => {}
-                }
-            }
-            file
-        })
-        .await
-        .map_err(|e| Error::Io(std::io::Error::other(e)))?;
+        let volume_id = super::from_hex(page.get("volume_id"))?;
+        let file = self.volume_file(&volume_id).await?;
         Ok(Some(PageSource {
-            volume_id: super::from_hex(page.get("volume_id"))?,
+            volume_id,
             status: from_db(page.get::<&str, _>("status"))?,
             media_type: page.get("media_type"),
             width: page.get("width"),

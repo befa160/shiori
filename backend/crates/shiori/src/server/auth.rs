@@ -24,6 +24,8 @@ use axum::http::request::Parts;
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, header};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
+use base64::Engine;
+use base64::prelude::BASE64_STANDARD;
 use serde::{Deserialize, Serialize};
 use shiori_db::{AccountError, Role, SESSION_SECONDS, Session, User, Viewer};
 use tokio::sync::Semaphore;
@@ -267,6 +269,28 @@ fn presented_token(headers: &HeaderMap) -> Option<(String, bool)> {
         .map(|token| (token.to_owned(), true))
 }
 
+/// Le catalogue OPDS : seul endroit où un jeton d'API est accepté en `Basic`.
+fn is_opds(path: &str) -> bool {
+    path == "/api/opds" || path.starts_with("/api/opds/")
+}
+
+/// Jeton d'API du catalogue OPDS : mot de passe `Basic` (nom libre), ou `Bearer`. Jamais le
+/// cookie ni une session.
+fn opds_token(headers: &HeaderMap) -> Option<(String, bool)> {
+    let value = headers.get(header::AUTHORIZATION)?.to_str().ok()?;
+    let (scheme, credentials) = value.split_once(' ')?;
+    let token = if scheme.eq_ignore_ascii_case("basic") {
+        let decoded = BASE64_STANDARD.decode(credentials.trim()).ok()?;
+        let (_, password) = std::str::from_utf8(&decoded).ok()?.split_once(':')?;
+        password.trim().to_owned()
+    } else {
+        presented_token(headers)?.0
+    };
+    token
+        .starts_with(API_TOKEN_PREFIX)
+        .then_some((token, false))
+}
+
 fn cookie(headers: &HeaderMap, token: &str, max_age: u64) -> HeaderValue {
     // Derrière un reverse proxy HTTPS, le cookie ne doit jamais repartir en clair.
     let https = headers
@@ -292,14 +316,30 @@ pub(crate) async fn require_session(
     {
         return next.run(request).await;
     }
-    let presented = presented_token(request.headers());
-    // Jeton d'API (lot 7.6) : présenté en `Bearer` seulement, droits réduits.
+    let opds = is_opds(&path);
+    let presented = match opds {
+        true => opds_token(request.headers()),
+        false => presented_token(request.headers()),
+    };
+    // `WWW-Authenticate` pour OPDS seulement : ailleurs, le navigateur ouvrirait sa propre fenêtre
+    // de connexion par-dessus l'interface.
+    let refused = || {
+        let mut response = unauthenticated().into_response();
+        if opds {
+            response.headers_mut().insert(
+                header::WWW_AUTHENTICATE,
+                HeaderValue::from_static("Basic realm=\"Shiori\", charset=\"UTF-8\""),
+            );
+        }
+        response
+    };
+    // Jeton d'API (lot 7.6) : jamais par le cookie, droits réduits.
     if let Some((token, false)) = &presented
         && token.starts_with(API_TOKEN_PREFIX)
     {
         let user = match app.db.token_user(token).await {
             Ok(Some(user)) => user,
-            Ok(None) => return unauthenticated().into_response(),
+            Ok(None) => return refused(),
             Err(e) => return ApiError::from(e).into_response(),
         };
         if !token_allows(request.method(), &path) {
@@ -336,7 +376,7 @@ pub(crate) async fn require_session(
         None => None,
     };
     let Some((session, token, from_cookie)) = session else {
-        return unauthenticated().into_response();
+        return refused();
     };
     // Mot de passe provisoire (Q45) : rien d'autre tant qu'il n'est pas changé.
     if session.user.must_change_password && !MUST_CHANGE_OPEN.contains(&path.as_str()) {
