@@ -1,5 +1,10 @@
 # Lire dans une autre application
 
+Deux façons, selon l'application :
+
+- **KOReader** (Android, liseuses) : [télécharger les tomes](#connecter-l-application), puis les lire même sans réseau, en [reprenant à la même page](#reprendre-a-la-meme-page-avec-koreader) ;
+- **Mihon** (Android) : [lire directement depuis le serveur](#lire-dans-mihon).
+
 Shiori propose un catalogue **OPDS 1.2** : une application compatible parcourt vos bibliothèques, cherche une série et télécharge les tomes. Le catalogue est prévu pour [KOReader](https://koreader.rocks/) (Android, liseuses) ; une autre application OPDS 1.x devrait convenir.
 
 ## Connecter l'application
@@ -36,10 +41,30 @@ La dernière page envoyée l'emporte. Si vous lisez un tome dans KOReader sans r
 
 À l'ouverture, KOReader propose d'avancer à la page de Shiori. Pour revenir **en arrière**, son réglage par défaut est de ne rien faire (**Sync behavior** dans le même menu).
 
+## Lire dans Mihon
+
+[Mihon](https://mihon.app/) lit vos séries page par page, sans les télécharger d'abord. Shiori se présente à lui comme un serveur Komga : c'est l'extension **Komga** qu'il faut installer.
+
+1. Dans Shiori, **Compte → Jetons d'API**, créez un jeton pour Mihon et copiez-le, puis copiez l'adresse **Lire dans Mihon**, par exemple `https://shiori.example/api/komga`.
+2. Dans Mihon, installez l'extension **Komga**. Elle vient d'un dépôt tiers (Keiyoushi), que vous ajoutez vous-même dans les réglages de Mihon.
+3. Dans les réglages de l'extension, **Address** reçoit l'adresse et **API key** le jeton. Laissez **Username** et **Password** vides.
+4. Pour que les tomes lus reviennent dans Shiori : dans les réglages de Mihon, partie **Suivi**, activez **Komga**.
+
+Ce qui passe entre les deux :
+
+- un **tome terminé** dans Mihon est marqué lu dans Shiori, **et tous ceux d'avant aussi** : Mihon n'envoie que le plus grand numéro lu. Un tome lu dans Shiori l'est aussi dans Mihon quand il actualise le suivi ;
+- la **page en cours** ne passe pas : Mihon ne l'envoie pas ;
+- « marquer comme non lu » ne passe pas non plus, et les tomes lus dans Mihon n'entrent pas dans vos statistiques.
+
+Quand les numéros se répètent (tomes et chapitres mêlés) ou commencent à 0, Mihon suit la position du tome dans la série ; son nom garde le vrai numéro.
+
+L'extension Komga est écrite par d'autres : une de ses mises à jour peut demander une correction dans Shiori.
+
 ## Limites
 
-- Hors KOReader, la page où vous en êtes dans l'autre application **ne revient pas** dans Shiori : OPDS ne le prévoit pas.
+- Hors KOReader et Mihon, la page où vous en êtes dans l'autre application **ne revient pas** dans Shiori : OPDS ne le prévoit pas.
 - KOReader n'affiche pas les pages AVIF d'une archive : Shiori ne lui envoie pas de position sur ces pages.
 - Dans KOReader, gardez la reconnaissance des documents par leur contenu (**Binary**, le réglage par défaut), pas par leur nom.
 - Les tomes se téléchargent en entier ; la lecture page par page (extension PSE) n'est pas proposée.
+- Dans Mihon, la recherche **Books** et l'ouverture d'une série dans le navigateur intégré ne marchent pas ; **Read lists** reste vide, Shiori n'en a pas.
 - Supprimer le jeton coupe l'accès de l'application ; les tomes déjà téléchargés y restent.

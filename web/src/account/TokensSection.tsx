@@ -69,6 +69,7 @@ export function TokensSection() {
       </Button>
       <Address title={t('tokens.opds')} help={t('tokens.opdsHelp')} path="/api/opds" copyLabel={t('tokens.opdsCopy')} />
       <Address title={t('tokens.koreader')} help={t('tokens.koreaderHelp')} path="/api/koreader" copyLabel={t('tokens.koreaderCopy')} />
+      <Address title={t('tokens.mihon')} help={t('tokens.mihonHelp')} path="/api/komga" copyLabel={t('tokens.mihonCopy')} />
       <Dialog open={creating} onOpenChange={setCreating}>
         {creating && <NewToken onDone={() => setCreating(false)} />}
       </Dialog>

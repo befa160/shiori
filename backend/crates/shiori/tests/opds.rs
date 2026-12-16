@@ -1,5 +1,6 @@
 //! Catalogue OPDS (1.6a) : connexion par jeton, flux, recherche, couvertures, téléchargement.
 //! Position de lecture avec KOReader (1.6b) : du téléchargement d'un tome à sa page.
+//! Mihon par l'API Komga (1.6c) : les requêtes de son extension et de son suivi.
 
 mod common;
 
@@ -542,4 +543,300 @@ async fn a_position_travels_both_ways_with_koreader() {
     };
     f.db.update_user(f.user, change).await.unwrap();
     assert_eq!(pull(&f, &document).await, json!({}));
+}
+
+const KOMGA: &str = "/api/komga/api/v1";
+
+/// Requête de l'extension Komga de Mihon ; `Null` si la réponse est vide.
+async fn komga(f: &Fixture, method: &str, uri: &str, body: Value) -> (StatusCode, Value) {
+    let headers = [
+        ("x-api-key", f.token.as_str()),
+        ("content-type", "application/json"),
+    ];
+    let body = match body {
+        Value::Null => Body::empty(),
+        body => Body::from(body.to_string()),
+    };
+    let (status, _, answer) = f.request(method, uri, &headers, body).await;
+    (status, serde_json::from_slice(&answer).unwrap_or_default())
+}
+
+async fn mihon(f: &Fixture, path: &str) -> Value {
+    let (status, answer) = komga(f, "GET", &format!("{KOMGA}{path}"), Value::Null).await;
+    assert_eq!(status, StatusCode::OK, "{path} {answer}");
+    answer
+}
+
+/// Titres trouvés par Mihon, avec ces conditions en plus de celle qu'il met toujours.
+async fn listed(f: &Fixture, query: &str, text: Value, conditions: Vec<Value>) -> Vec<String> {
+    let mut all = vec![json!({ "deleted": { "operator": "isFalse" } })];
+    all.extend(conditions);
+    let body = json!({ "condition": { "allOf": all }, "fullTextSearch": text });
+    let uri = format!("{KOMGA}/series/list?{query}");
+    let (status, answer) = komga(f, "POST", &uri, body).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    let content = answer["content"].as_array().unwrap();
+    assert_eq!(answer["numberOfElements"], json!(content.len()));
+    let title = |s: &Value| s["metadata"]["title"].as_str().unwrap().to_owned();
+    content.iter().map(title).collect()
+}
+
+async fn series_id(f: &Fixture, name: &str) -> i64 {
+    let me = f.db.viewer(f.user).await.unwrap();
+    let all = f.db.all_series(&me).await.unwrap();
+    all.iter().find(|s| s.name == name).unwrap().id
+}
+
+#[tokio::test]
+async fn mihon_only_signs_in_with_an_api_token() {
+    let f = fixture().await;
+    f.tome("Akira/Tome 1.cbz", 1).await;
+    let libraries = mihon(&f, "/libraries").await;
+    assert_eq!(libraries[0]["name"], json!("Manga & Co"));
+    assert_eq!(libraries[0]["id"], json!(f.library.id.to_string()));
+    let uri = format!("{KOMGA}/libraries");
+    let session = f.db.create_session(f.user, "tests").await.unwrap().token;
+    let bearer = format!("Bearer {}", f.token);
+    for headers in [
+        vec![],
+        vec![("x-api-key", session.as_str())],
+        vec![("x-api-key", "shiori_t_inconnu")],
+        vec![("authorization", bearer.as_str())],
+    ] {
+        let (status, ..) = f.send(&uri, &headers).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "{headers:?}");
+    }
+    // Cette clé n'ouvre rien d'autre, et n'écrit que la progression.
+    let headers = [("x-api-key", f.token.as_str()), ("cookie", "a=1")];
+    let (status, ..) = f.send("/api/series", &headers).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    let (status, answer) = komga(&f, "POST", &uri, json!({})).await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    assert_eq!(answer["code"], json!("token_forbidden"));
+}
+
+#[tokio::test]
+async fn mihon_lists_searches_and_filters() {
+    let f = fixture().await;
+    f.tome("Akira/Tome 1.cbz", 1).await;
+    f.tome("Élan-Vital/Tome 1.cbz", 2).await;
+    let zorro = f.tome("Zorro/Tome 1.cbz", 3).await;
+    let akira = series_id(&f, "Akira").await;
+    let patch = serde_json::from_value(json!({
+        "genres": ["Action"], "tags": ["Moto"], "publication_status": "completed",
+        "authors": [{ "name": "Otomo", "story": true, "art": true }]
+    }));
+    f.db.edit_series(akira, patch.unwrap()).await.unwrap();
+    let collection = f.db.create_collection("Favoris").await.unwrap();
+    f.db.add_to_collection(collection, akira).await.unwrap();
+    let me = f.db.viewer(f.user).await.unwrap();
+    let volume = zorro.parse().unwrap();
+    let pages = f.db.pages_of(&me, &volume).await.unwrap().unwrap();
+    let page = pages[0].id.parse().unwrap();
+    f.db.save_progress(&me, &volume, &page).await.unwrap();
+
+    // Notre ordre : les accents après « z ».
+    let all = ["Akira", "Zorro", "Élan-Vital"];
+    let title = "page=0&sort=metadata.titleSort,asc";
+    assert_eq!(listed(&f, title, Value::Null, vec![]).await, all);
+    let reversed = listed(&f, "sort=metadata.titleSort,desc", Value::Null, vec![]).await;
+    assert_eq!(reversed, ["Élan-Vital", "Zorro", "Akira"]);
+    assert!(listed(&f, "page=1", Value::Null, vec![]).await.is_empty());
+    let mut random = listed(&f, "sort=random,asc", Value::Null, vec![]).await;
+    let again = listed(&f, "sort=random,asc", Value::Null, vec![]).await;
+    assert_eq!(random.len(), again.len());
+    random.sort();
+    assert_eq!(random, ["Akira", "Zorro", "Élan-Vital"]);
+    // « Latest » : un tome ajouté remonte sa série.
+    let latest = "sort=lastModifiedDate,desc";
+    f.tome("Akira/Tome 2.cbz", 4).await;
+    assert_eq!(listed(&f, latest, Value::Null, vec![]).await[0], "Akira");
+    let created = listed(&f, "sort=createdDate,asc", Value::Null, vec![]).await;
+    assert_eq!(created, ["Akira", "Élan-Vital", "Zorro"]);
+
+    // Recherche protégée comme le fait l'extension ; auteurs compris.
+    assert_eq!(
+        listed(&f, "", json!("elan\\-vital"), vec![]).await,
+        ["Élan-Vital"]
+    );
+    assert_eq!(listed(&f, "", json!("otomo"), vec![]).await, ["Akira"]);
+    assert!(listed(&f, "", json!("\\!"), vec![]).await.is_empty());
+
+    let is = |field: &str, value: Value| json!({ "anyOf": [{ field: { "operator": "is", "value": value } }] });
+    for (condition, expected) in [
+        (is("libraryId", json!(f.library.id.to_string())), &all[..]),
+        (is("libraryId", json!("999")), &[]),
+        (is("collectionId", json!(collection.to_string())), &all[..1]),
+        (is("seriesStatus", json!("ENDED")), &all[..1]),
+        (is("genre", json!("Moto")), &all[..1]),
+        (
+            is("author", json!({ "name": "Otomo", "role": "author" })),
+            &all[..1],
+        ),
+        (is("readStatus", json!("READ")), &all[1..2]),
+        (
+            is("readStatus", json!("UNREAD")),
+            &["Akira", "Élan-Vital"][..],
+        ),
+        (is("readStatus", json!("IN_PROGRESS")), &[]),
+        (is("inconnu", json!("x")), &all[..]),
+    ] {
+        let name = condition.to_string();
+        assert_eq!(
+            listed(&f, title, Value::Null, vec![condition]).await,
+            expected,
+            "{name}"
+        );
+    }
+
+    // De quoi remplir les filtres.
+    assert_eq!(mihon(&f, "/genres").await, json!(["Action", "Moto"]));
+    assert_eq!(mihon(&f, "/tags").await, json!([]));
+    assert_eq!(mihon(&f, "/publishers").await, json!([]));
+    assert_eq!(mihon(&f, "/authors").await[0]["name"], json!("Otomo"));
+    let collections = mihon(&f, "/collections?unpaged=true").await;
+    assert_eq!(collections["content"][0]["name"], json!("Favoris"));
+    assert_eq!(collections["last"], json!(true));
+    assert_eq!(mihon(&f, "/readlists?page=0").await["empty"], json!(true));
+
+    let detail = mihon(&f, &format!("/series/{akira}")).await;
+    assert_eq!(detail["metadata"]["status"], json!("ENDED"));
+    assert_eq!(detail["metadata"]["tags"], json!(["Moto"]));
+    assert_eq!(
+        detail["booksMetadata"]["authors"],
+        json!([{ "name": "Otomo", "role": "writer" }, { "name": "Otomo", "role": "penciller" }])
+    );
+    let (status, answer) = komga(&f, "POST", &format!("{KOMGA}/series/list"), json!([])).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{answer}");
+}
+
+#[tokio::test]
+async fn mihon_opens_the_pages_of_a_volume() {
+    let f = fixture().await;
+    let folder = f.root.join("Série");
+    std::fs::create_dir_all(&folder).unwrap();
+    let (one, two) = (jpeg(600, 900, page_color(1)), jpeg(600, 900, page_color(2)));
+    let entries = [("2.jpg", two.as_slice(), STORED), ("1.jpg", &one, STORED)];
+    let id = f.scan(&write_zip(&folder, "Tome 1.cbz", &entries)).await;
+    let series = series_id(&f, "Série").await;
+
+    let books = mihon(&f, &format!("/series/{series}/books?unpaged=true")).await;
+    let book = &books["content"][0];
+    assert_eq!(book["id"], json!(id));
+    assert_eq!(book["metadata"]["title"], json!("Tome 1"));
+    assert_eq!(book["metadata"]["number"], json!("1"));
+    assert!(book["size"].as_str().unwrap().ends_with(" Mio"));
+
+    let pages = mihon(&f, &format!("/books/{id}/pages")).await;
+    assert_eq!(pages[1]["number"], json!(2));
+    assert_eq!(pages[1]["mediaType"], json!("image/jpeg"));
+    let key = [("x-api-key", f.token.as_str())];
+    let uri = format!("{KOMGA}/books/{id}/pages/2");
+    let (status, headers, bytes) = f.send(&uri, &key).await;
+    assert_eq!((status, bytes == two), (StatusCode::OK, true));
+    // L'adresse porte un numéro : jamais gardée sans revérifier.
+    assert_eq!(headers["cache-control"], "private, no-cache");
+    let etag = headers["etag"].to_str().unwrap();
+    let known = [key[0], ("if-none-match", etag)];
+    assert_eq!(f.send(&uri, &known).await.0, StatusCode::NOT_MODIFIED);
+    for missing in ["0", "3", "-9223372036854775808"] {
+        let uri = format!("{KOMGA}/books/{id}/pages/{missing}");
+        assert_eq!(
+            f.send(&uri, &key).await.0,
+            StatusCode::NOT_FOUND,
+            "{missing}"
+        );
+    }
+
+    let thumbnail = format!("{KOMGA}/series/{series}/thumbnail");
+    let (status, headers, _) = f.send(&thumbnail, &key).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(headers["content-type"], "image/jpeg");
+    assert_eq!(headers["cache-control"], "private, no-cache");
+
+    // Bibliothèque retirée au compte : plus rien de tout cela.
+    let closed = UserChange {
+        libraries: Some(vec![]),
+        ..Default::default()
+    };
+    f.db.update_user(f.user, closed).await.unwrap();
+    let progress = format!("/api/komga/api/v2/series/{series}/read-progress/tachiyomi");
+    let books = format!("{KOMGA}/series/{series}/books");
+    let pages = format!("{KOMGA}/books/{id}/pages");
+    for uri in [uri, thumbnail, progress, books, pages] {
+        assert_eq!(f.send(&uri, &key).await.0, StatusCode::NOT_FOUND, "{uri}");
+    }
+}
+
+/// Numéros de suivi des tomes d'une série, lus en 32 bits comme le fait Mihon.
+async fn numbers(f: &Fixture, series: i64) -> Vec<f32> {
+    let books = mihon(f, &format!("/series/{series}/books")).await;
+    let books = books["content"].as_array().unwrap();
+    let number = |b: &Value| b["metadata"]["numberSort"].as_f64().unwrap() as f32;
+    books.iter().map(number).collect()
+}
+
+#[tokio::test]
+async fn mihon_marks_the_volumes_up_to_the_last_one_read() {
+    let f = fixture().await;
+    let one = f.tome("Akira/Tome 1.cbz", 1).await;
+    f.tome("Akira/Tome 5.3.cbz", 2).await;
+    f.tome("Akira/Tome 6.cbz", 3).await;
+    let series = series_id(&f, "Akira").await;
+    let me = f.db.viewer(f.user).await.unwrap();
+    f.db.add_to_read(&me, series).await.unwrap();
+    let uri = format!("/api/komga/api/v2/series/{series}/read-progress/tachiyomi");
+    let (_, before) = komga(&f, "GET", &uri, Value::Null).await;
+    assert_eq!(before["booksUnreadCount"], json!(3));
+    assert_eq!(before["lastReadContinuousNumberSort"], json!(0.0));
+    assert_eq!(before["maxNumberSort"], json!(6.0));
+
+    // Le tome 1, déjà lu, garde sa date.
+    let volume = one.parse().unwrap();
+    let pages = f.db.pages_of(&me, &volume).await.unwrap().unwrap();
+    let page = pages[0].id.parse().unwrap();
+    f.db.save_progress(&me, &volume, &page).await.unwrap();
+    let first = f.db.progress(&me, &volume).await.unwrap();
+    tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+
+    // Mihon renvoie 5,3 passé par 32 bits, et compare de même ce qu'il reçoit.
+    let sent = f64::from(numbers(&f, series).await[1]);
+    let body = json!({ "lastBookNumberSortRead": sent });
+    assert_eq!(komga(&f, "PUT", &uri, body).await.0, StatusCode::NO_CONTENT);
+    let (_, after) = komga(&f, "GET", &uri, Value::Null).await;
+    assert_eq!(after["booksReadCount"], json!(2));
+    assert_eq!(after["booksUnreadCount"], json!(1));
+    assert_eq!(after["lastReadContinuousNumberSort"], json!(sent));
+    assert_eq!(f.db.progress(&me, &volume).await.unwrap(), first);
+    let summary = &f.db.all_series(&me).await.unwrap()[0];
+    assert_eq!((summary.read_count, &summary.to_read_at), (2, &None));
+
+    // Un numéro plus petit ne rend rien « non lu ».
+    let body = json!({ "lastBookNumberSortRead": 0.0 });
+    assert_eq!(komga(&f, "PUT", &uri, body).await.0, StatusCode::NO_CONTENT);
+    let (_, after) = komga(&f, "GET", &uri, Value::Null).await;
+    assert_eq!(after["booksReadCount"], json!(2));
+    let (status, _) = komga(&f, "PUT", &uri, json!({})).await;
+    assert!(status.is_client_error());
+}
+
+#[tokio::test]
+async fn volumes_that_share_a_number_are_tracked_by_position() {
+    let f = fixture().await;
+    f.tome("Mixte/Tome 1.cbz", 1).await;
+    f.tome("Mixte/Tome 2.cbz", 2).await;
+    f.tome("Mixte/Chapitre 1.cbz", 3).await;
+    let series = series_id(&f, "Mixte").await;
+    assert_eq!(numbers(&f, series).await, [1.0, 2.0, 3.0]);
+    let books = mihon(&f, &format!("/series/{series}/books")).await;
+    let last = &books["content"][2]["metadata"];
+    assert_eq!(
+        (&last["title"], &last["number"]),
+        (&json!("Chapitre 1"), &json!("1"))
+    );
+    // Un tome 0 aussi : pour Mihon, 0 veut dire « rien de lu ».
+    f.tome("Zéro/Tome 0.cbz", 4).await;
+    f.tome("Zéro/Tome 1.cbz", 5).await;
+    let series = series_id(&f, "Zéro").await;
+    assert_eq!(numbers(&f, series).await, [1.0, 2.0]);
 }

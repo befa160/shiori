@@ -31,7 +31,7 @@ Name and password (8 characters at least), then the two-factor code if it is on.
 - **Signed-in devices**: each session with its last use; sign out a lost device.
 - **Two-factor authentication**: on top of the password, a 6-digit code from an authenticator app (Aegis, Google Authenticator, 2FAS…). Turning it on asks for the password, shows a QR code (or a key to type), checks a first code and gives **10 recovery codes**, shown only once, each replacing the phone's code once. Recommended if Shiori is open to the Internet.
 - **API tokens**: so that another program reads the account's libraries and saves its progress without the password. Your password is asked to create one. A token is shown only once, outlives a password change (delete it, or "sign out all devices"), can expire (30 days, 90 days, 1 year or never) and only allows reading and progress. See [the API](/en/api/).
-- **OPDS catalog**: the address to give to [another reading app](/en/guide/other-apps); just below, the one for the **reading position with KOReader**.
+- **OPDS catalog**: the address to give to [another reading app](/en/guide/other-apps); just below, the one for the **reading position with KOReader** and the one to **read in Mihon**.
 - **Sign out**: closes this device's session and clears the cached pages; also offers to delete downloaded volumes.
 - At the bottom of the page, the installed Shiori **version** (to give when reporting a problem).
 

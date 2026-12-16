@@ -1773,6 +1773,27 @@ Aucune fonction nouvelle : vérifier que ce qui existe tient sur de vraies donn�
 - 1.5f : les deux tests instables avaient une vraie cause. « Tome suivant » (reproduit par un test unitaire, pas retrouvé en 55 essais e2e ; même symptôme que l'échec d'origine) : en fin de tome, la flèche ne faisait rien tant que la fiche de la série n'était pas arrivée ; elle montre maintenant les commandes, et le bouton vient ensuite. « Marque-pages » (2026-12-08, `ERR_FAILED`) : navigation de plus de 4 s derrière des images, sans copie de l'interface ; déjà corrigé en `1.4.5`. Captures de la documentation refaites par `npm run screens` sur une bibliothèque inventée, sans couverture protégée ni nom de compte.
 - Leçon : les défauts trouvés (restauration, réseau mort, écran tourné, fin de tome) venaient tous de conditions que les tests ne reproduisaient pas : vraies données, réseau lent, échecs de CI. Un échec « instable » se lit dans sa trace avant d'être relancé.
 
+## Version 1.6 : lire depuis une autre application (plan validé le 2026-12-16, terminée le 2026-12-16)
+
+- ✅ **1.6a Catalogue OPDS 1.2** (`/api/opds`) : jeton d'API en `Basic`, flux (en cours, nouveautés, « À lire », séries, bibliothèques, collections, recherche), couvertures en JPEG, fichier d'origine en flux avec reprise. Reste à essayer avec KOReader sur la Tab A9.
+- ✅ **1.6b Position de lecture avec KOReader** (`/api/koreader`) : protocole « Progress sync », jeton comme nom d'utilisateur ; tome reconnu par son empreinte KOReader, notée au téléchargement OPDS (`koreader_documents`) ; numéro de page traduit d'après l'ordre de MuPDF. Reste à essayer avec KOReader sur la Tab A9, et à comparer l'ordre des pages sur de vrais fichiers.
+- ✅ **1.6c Mihon** (`/api/komga`) : la partie de l'API de Komga que l'extension Komga de Mihon et son suivi utilisent, jeton en `X-API-Key` ; seuls les tomes terminés se synchronisent (Mihon n'envoie pas la page). Termine la phase : `1.6.0`.
+
+Décisions :
+
+- **Q88 Application visée par OPDS** : KOReader ; Panels (iOS) devrait convenir, sans essai. Aucune extension OPDS trouvée pour Mihon.
+- **Q89 Lecture page par page (PSE)** : reportée, la position ne remonterait pas à Shiori.
+- **Q90 Fichiers synchronisés avec KOReader** : ceux téléchargés par OPDS ; une copie faite autrement demanderait de relire toute la bibliothèque.
+- **Q91 Mihon, tomes précédents** : finir le tome 5 marque aussi les tomes 1 à 4 comme lus (Mihon n'envoie que le plus grand numéro).
+- **Q92 Numéro de page dans l'adresse** (exception au principe 1) : seulement sous `/api/komga`, où l'extension l'impose ; l'adresse porte aussi le hash du tome.
+- **Q93 Compatibilité Komga** : « au mieux », hors de la promesse de stabilité de l'API (extension tierce).
+- **OPDS 1.2 plutôt que 2.0** : plus d'applications la lisent, et le format ne compte guère dans le temps de réponse.
+
+**Bilan.**
+- 1.6a (#204, `1.5.1`), 1.6b (#205, `1.5.2`), 1.6c (`1.6.0`) : un seul jeton d'API par application, accepté dans l'en-tête que chacune sait envoyer, et seulement sous son propre préfixe.
+- Écrit d'après les requêtes réelles des applications (code de KOReader et de l'extension), ce qui a évité des défauts qu'un essai rapide n'aurait pas montrés : premier extrait de l'empreinte KOReader, file bloquée par une position refusée, numéros de Mihon en 32 bits, numéros qui se répètent dans une série.
+- Reste à faire par l'utilisateur : essais sur la Tab A9 avec KOReader et Mihon. L'ordre des pages de KOReader n'a pas été comparé au nôtre sur de vrais fichiers.
+
 ## Fonctionnalités ajoutées en cours de route
 
 ### Menu d'administration des scans (demandé le 2026-11-11)

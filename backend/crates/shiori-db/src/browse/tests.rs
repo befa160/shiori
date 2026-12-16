@@ -428,6 +428,7 @@ fn numbered(kind: NameKind, number: Option<f64>, end: Option<f64>) -> SeriesVolu
         cover_page_id: None,
         file_name: String::new(),
         format: "cbz".into(),
+        size: 0,
         added_at: None,
         progress: None,
         title: None,

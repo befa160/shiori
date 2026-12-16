@@ -291,10 +291,11 @@ fn opds_token(headers: &HeaderMap) -> Option<(String, bool)> {
         .then_some((token, false))
 }
 
-/// Jeton d'API de KOReader : son nom d'utilisateur, seul champ qu'il envoie tel quel. Jamais le
-/// cookie ni une session.
-fn koreader_token(headers: &HeaderMap) -> Option<(String, bool)> {
-    let token = headers.get("x-auth-user")?.to_str().ok()?.trim();
+/// Jeton d'API présenté par une autre application dans un en-tête à elle : le nom d'utilisateur de
+/// KOReader (seul champ qu'il envoie tel quel), la clé d'API de l'extension Komga de Mihon. Jamais
+/// le cookie ni une session.
+fn api_token_in(headers: &HeaderMap, name: &str) -> Option<(String, bool)> {
+    let token = headers.get(name)?.to_str().ok()?.trim();
     token
         .starts_with(API_TOKEN_PREFIX)
         .then(|| (token.to_owned(), false))
@@ -329,7 +330,9 @@ pub(crate) async fn require_session(
     let presented = if opds {
         opds_token(request.headers())
     } else if path.starts_with("/api/koreader/") {
-        koreader_token(request.headers())
+        api_token_in(request.headers(), "x-auth-user")
+    } else if path.starts_with("/api/komga/") {
+        api_token_in(request.headers(), "x-api-key")
     } else {
         presented_token(request.headers())
     };
@@ -425,7 +428,13 @@ fn token_allows(method: &Method, path: &str) -> bool {
         .is_some_and(|id| !id.is_empty() && !id.contains('/'));
     match *method {
         Method::GET | Method::HEAD => !private,
-        Method::PUT => progress || path == "/api/koreader/syncs/progress",
+        Method::PUT => {
+            progress
+                || path == "/api/koreader/syncs/progress"
+                || (path.starts_with("/api/komga/") && path.ends_with("/read-progress/tachiyomi"))
+        }
+        // Une recherche, rien n'est écrit.
+        Method::POST => path == "/api/komga/api/v1/series/list",
         _ => false,
     }
 }

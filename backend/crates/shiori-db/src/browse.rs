@@ -51,6 +51,9 @@ pub struct SeriesSummary {
     pub reading_status: ReadingStatus,
     pub publication_status: Option<PublicationStatus>,
     pub created_at: String,
+    /// Ajout du tome le plus récent, pour Mihon ; absent du JSON.
+    #[serde(skip)]
+    pub last_added_at: Option<String>,
     /// Dernière page enregistrée dans un tome de la série.
     pub last_read_at: Option<String>,
     /// Mise dans « À lire » par ce compte, à cette date (1.3c) ; `None` sinon.
@@ -148,9 +151,11 @@ pub struct SeriesVolume {
     pub page_count: i64,
     pub cover_page_id: Option<String>,
     pub file_name: String,
-    /// `cbz`, `cbr` ou `pdf`, et date d'ajout : pour le catalogue OPDS, absents du JSON.
+    /// `cbz`, `cbr` ou `pdf`, taille et date d'ajout : pour les autres applications, absents du JSON.
     #[serde(skip)]
     pub format: String,
+    #[serde(skip)]
+    pub size: i64,
     #[serde(skip)]
     pub added_at: Option<String>,
     /// Rempli seulement dans le détail d'une série.
@@ -228,6 +233,13 @@ pub struct PageInfo {
     pub status: PageStatus,
 }
 
+/// Page trouvée par sa position : voir [`Db::page_at`].
+#[derive(Debug, sqlx::FromRow)]
+pub struct PageAt {
+    pub id: String,
+    pub media_type: Option<String>,
+}
+
 /// Où lire une page, et de quoi vérifier qu'il s'agit bien d'elle.
 #[derive(Debug)]
 pub struct PageSource {
@@ -259,7 +271,7 @@ macro_rules! located_volumes {
     ($filter:literal) => {
         concat!(
             "SELECT l.series_id, l.path, l.kind, l.number, l.number_end, v.id AS volume_id,
-                    v.status, v.page_count, v.added_at, v.format,
+                    v.status, v.page_count, v.added_at, v.format, v.size,
                     COALESCE(
                       (SELECT p.id FROM volume_edits e
                        JOIN pages p ON p.id = json_extract(e.edited, '$.cover_page_id')
@@ -305,6 +317,7 @@ fn located(row: &SqliteRow) -> Result<Located, Error> {
             cover_page_id: row.get("cover"),
             file_name,
             format: row.get("format"),
+            size: row.get("size"),
             added_at: row.get("added_at"),
             progress: None,
             title: None,
@@ -550,6 +563,7 @@ impl Db {
                         .map(from_db)
                         .transpose()?,
                     created_at: s.get("created_at"),
+                    last_added_at: vols.iter().filter_map(|v| v.volume.added_at.clone()).max(),
                     last_read_at: read_at.cloned(),
                     to_read_at: s.get("to_read_at"),
                     cover_image_id: meta.cover_image_id,
@@ -910,6 +924,15 @@ impl Db {
             size: page.get::<i64, _>("size") as u64,
             file,
         }))
+    }
+
+    /// Page à cette position (à partir de 0). La visibilité n'est pas vérifiée ici : l'image l'est.
+    pub async fn page_at(&self, volume: &VolumeId, ordinal: i64) -> Result<Option<PageAt>, Error> {
+        sqlx::query_as("SELECT id, media_type FROM pages WHERE volume_id = ? AND ordinal = ?")
+            .bind(volume.to_string())
+            .bind(ordinal)
+            .fetch_optional(&self.pool)
+            .await
     }
 
     /// Pages d'un tome par ordinal ; `None` si le tome n'existe pas.

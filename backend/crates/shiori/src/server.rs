@@ -48,6 +48,7 @@ mod bookmarks;
 mod collections;
 mod images;
 mod invites;
+mod komga;
 mod koreader;
 mod libraries;
 mod metadata;
@@ -494,6 +495,29 @@ pub fn router(app: Arc<App>, hosts: Option<Vec<String>>) -> Router {
         .route("/api/admin/scans/current/cancel", post(cancel_scan))
         .route("/api/admin/scans/{id}", get(scan))
         .route("/api/admin/scans/{id}/logs", get(scan_logs))
+        .route("/api/komga/api/v1/libraries", get(komga::libraries))
+        .route("/api/komga/api/v1/collections", get(komga::collections))
+        .route("/api/komga/api/v1/genres", get(komga::genres))
+        .route("/api/komga/api/v1/tags", get(komga::none))
+        .route("/api/komga/api/v1/publishers", get(komga::none))
+        .route("/api/komga/api/v1/authors", get(komga::authors))
+        .route("/api/komga/api/v1/readlists", get(komga::read_lists))
+        .route("/api/komga/api/v1/series/list", post(komga::series_list))
+        .route("/api/komga/api/v1/series/{id}", get(komga::series))
+        .route(
+            "/api/komga/api/v1/series/{id}/thumbnail",
+            get(komga::thumbnail),
+        )
+        .route("/api/komga/api/v1/series/{id}/books", get(komga::books))
+        .route("/api/komga/api/v1/books/{id}/pages", get(komga::pages))
+        .route(
+            "/api/komga/api/v1/books/{id}/pages/{number}",
+            get(komga::page_file),
+        )
+        .route(
+            "/api/komga/api/v2/series/{id}/read-progress/tachiyomi",
+            get(komga::progress).put(komga::save_progress),
+        )
         .route("/api/koreader/users/auth", get(koreader::authorize))
         .route("/api/koreader/syncs/progress", put(koreader::save))
         .route(
