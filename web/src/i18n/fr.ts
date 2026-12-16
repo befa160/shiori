@@ -708,8 +708,11 @@ export const fr = {
     opds: 'Catalogue OPDS',
     opdsHelp: "Pour parcourir et télécharger vos tomes dans KOReader ou une autre application OPDS : donnez-lui cette adresse, un nom d'utilisateur au choix et un jeton comme mot de passe.",
     opdsCopy: "Copier l'adresse du catalogue",
-    opdsCopied: 'Adresse copiée',
-    opdsCopyFailed: "Copie impossible : sélectionnez l'adresse",
+    koreader: 'Position de lecture avec KOReader',
+    koreaderHelp: "Pour que KOReader et Shiori reprennent à la même page un tome téléchargé par le catalogue : dans KOReader, donnez cette adresse comme serveur de synchronisation, un jeton comme nom d'utilisateur et un mot de passe au choix.",
+    koreaderCopy: "Copier l'adresse de synchronisation",
+    addressCopied: 'Adresse copiée',
+    addressCopyFailed: "Copie impossible : sélectionnez l'adresse",
   },
   invite: {
     new: 'Inviter',

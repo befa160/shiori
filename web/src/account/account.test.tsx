@@ -328,6 +328,8 @@ describe('page du compte', () => {
     await userEvent.click(region.getByRole('button', { name: "Copier l'adresse du catalogue" }))
     expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/api/opds`)
     expect(await screen.findByText('Adresse copiée')).toBeInTheDocument()
+    await userEvent.click(region.getByRole('button', { name: "Copier l'adresse de synchronisation" }))
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/api/koreader`)
     await userEvent.click(region.getByRole('button', { name: 'Nouveau jeton' }))
     const dialog = within(await screen.findByRole('dialog'))
     await userEvent.type(dialog.getByLabelText('Nom'), ' Liseuse ')

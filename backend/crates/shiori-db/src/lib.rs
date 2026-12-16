@@ -39,6 +39,7 @@ mod collections;
 mod follows;
 mod health;
 mod invites;
+mod koreader;
 mod library;
 mod metadata;
 mod reading;
@@ -63,6 +64,7 @@ pub use browse::{
 pub use collections::{Collection, CollectionError, CollectionRef, MAX_COLLECTION_NAME};
 pub use health::{CodeCount, FileHealth, FileIssue, Health, HealthFilter, LibraryHealth};
 pub use invites::{Invite, NewInvite};
+pub use koreader::KoreaderPosition;
 pub use library::{Library, LibraryError};
 pub use metadata::{EditError, Edited, SeriesMetadata, VolumeMetadata};
 pub use reading::{

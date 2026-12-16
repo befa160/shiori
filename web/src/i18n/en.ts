@@ -704,8 +704,11 @@ export const en: Translations = {
     opds: 'OPDS catalog',
     opdsHelp: 'To browse and download your volumes in KOReader or another OPDS app: give it this address, any user name, and a token as the password.',
     opdsCopy: 'Copy the catalog address',
-    opdsCopied: 'Address copied',
-    opdsCopyFailed: 'Could not copy: select the address',
+    koreader: 'Reading position with KOReader',
+    koreaderHelp: 'So that KOReader and Shiori resume a volume downloaded from the catalog at the same page: in KOReader, give this address as the sync server, a token as the user name, and any password.',
+    koreaderCopy: 'Copy the sync address',
+    addressCopied: 'Address copied',
+    addressCopyFailed: 'Could not copy: select the address',
   },
   invite: {
     new: 'Invite',

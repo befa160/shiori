@@ -291,6 +291,15 @@ fn opds_token(headers: &HeaderMap) -> Option<(String, bool)> {
         .then_some((token, false))
 }
 
+/// Jeton d'API de KOReader : son nom d'utilisateur, seul champ qu'il envoie tel quel. Jamais le
+/// cookie ni une session.
+fn koreader_token(headers: &HeaderMap) -> Option<(String, bool)> {
+    let token = headers.get("x-auth-user")?.to_str().ok()?.trim();
+    token
+        .starts_with(API_TOKEN_PREFIX)
+        .then(|| (token.to_owned(), false))
+}
+
 fn cookie(headers: &HeaderMap, token: &str, max_age: u64) -> HeaderValue {
     // Derrière un reverse proxy HTTPS, le cookie ne doit jamais repartir en clair.
     let https = headers
@@ -317,9 +326,12 @@ pub(crate) async fn require_session(
         return next.run(request).await;
     }
     let opds = is_opds(&path);
-    let presented = match opds {
-        true => opds_token(request.headers()),
-        false => presented_token(request.headers()),
+    let presented = if opds {
+        opds_token(request.headers())
+    } else if path.starts_with("/api/koreader/") {
+        koreader_token(request.headers())
+    } else {
+        presented_token(request.headers())
     };
     // `WWW-Authenticate` pour OPDS seulement : ailleurs, le navigateur ouvrirait sa propre fenêtre
     // de connexion par-dessus l'interface.
@@ -413,7 +425,7 @@ fn token_allows(method: &Method, path: &str) -> bool {
         .is_some_and(|id| !id.is_empty() && !id.contains('/'));
     match *method {
         Method::GET | Method::HEAD => !private,
-        Method::PUT => progress,
+        Method::PUT => progress || path == "/api/koreader/syncs/progress",
         _ => false,
     }
 }
