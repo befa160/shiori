@@ -211,6 +211,9 @@ jobs:
           tar xzf artifacts/*-x86_64-unknown-linux-musl.tar.gz -C ctx/amd64 --strip-components=1 --wildcards '*/shiori'
           tar xzf artifacts/*-aarch64-unknown-linux-musl.tar.gz -C ctx/arm64 --strip-components=1 --wildcards '*/shiori'
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          # Miroir public de Docker Hub, qui refuse parfois les machines de GitHub (429).
+          driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: ctx
