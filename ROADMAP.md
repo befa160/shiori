@@ -30,11 +30,23 @@ Légende : ✅ fait · 🚧 en cours · ⏳ à faire · ❓ décision attendue.
 
 ---
 
-## Prochaine phase : OPDS (plan à écrire)
+## Phase en cours : 1.6, lire depuis une autre application
 
-La 1.5 (consolidation) est terminée : plan et bilan dans l'historique. Version `1.5.0` (fin de la consolidation : le tome suivant est toujours proposé en fin de tome ; `1.4.8` : page « Séries » rapide avec des milliers de séries ; tome téléchargé lisible écran tourné quand le réseau ne répond plus ; `1.4.7` : tome téléchargé lisible quand le réseau meurt une fois l'interface ouverte ; `1.4.6` : restauration d'une vraie sauvegarde, trouvée en panne par un exercice de restauration ; `1.4.5` : genres de toutes les sources et rapprochement par ordre des noms ; `1.4.4` : PWA qui s'ouvre sans réseau quand le téléphone se croit en ligne, #187 ; `1.4.3` : administration et compte sur deux colonnes sur PC, #186 ; mises à jour de dépendances, #181 à #184 ; `1.4.2` : synopsis Wikipédia, doubles couvertures, correctifs de l'audit Ponytail et dépendances, #173 à #179 ; `1.4.1` : index alphabétique, #166) ; prochaine étape : OPDS.
+Plan validé le 2026-12-16 (Q88 à Q93). La 1.5 (consolidation) est terminée : plan et bilan dans l'historique. Version `1.5.1` (catalogue OPDS, 1.6a ; `1.5.0` : fin de la consolidation : le tome suivant est toujours proposé en fin de tome ; `1.4.8` : page « Séries » rapide avec des milliers de séries ; tome téléchargé lisible écran tourné quand le réseau ne répond plus ; `1.4.7` : tome téléchargé lisible quand le réseau meurt une fois l'interface ouverte ; `1.4.6` : restauration d'une vraie sauvegarde, trouvée en panne par un exercice de restauration ; `1.4.5` : genres de toutes les sources et rapprochement par ordre des noms ; `1.4.4` : PWA qui s'ouvre sans réseau quand le téléphone se croit en ligne, #187 ; `1.4.3` : administration et compte sur deux colonnes sur PC, #186 ; mises à jour de dépendances, #181 à #184 ; `1.4.2` : synopsis Wikipédia, doubles couvertures, correctifs de l'audit Ponytail et dépendances, #173 à #179 ; `1.4.1` : index alphabétique, #166).
 
-OPDS : lire la bibliothèque et enregistrer la progression depuis une autre application, sur les jetons d'API ; points relevés dans le backlog (« Accès et comptes »). Plan détaillé à valider avant de coder.
+- ✅ **1.6a Catalogue OPDS 1.2** (`/api/opds`) : jeton d'API en `Basic`, flux (en cours, nouveautés, « À lire », séries, bibliothèques, collections, recherche), couvertures en JPEG, fichier d'origine en flux avec reprise. Reste à essayer avec KOReader sur la Tab A9.
+- ⏳ **1.6b Position de lecture avec KOReader** (`/api/koreader`) : le protocole de synchronisation de KOReader, jeton comme nom d'utilisateur ; tome reconnu par le MD5 partiel de KOReader, calculé au téléchargement OPDS et gardé en base ; enregistrement par `save_progress_at`. À vérifier sur de vrais CBZ, CBR et PDF : même ordre des pages que chez nous.
+- ⏳ **1.6c Mihon** (`/api/komga`) : la partie de l'API Komga (licence MIT) que l'extension Komga de Mihon utilise, jeton en `X-API-Key` ; seuls les tomes terminés se synchronisent (Mihon n'envoie pas la page). Termine la phase : `1.6.0`.
+
+Décisions :
+
+- **Q88 Application visée par OPDS** : KOReader ; Panels (iOS) devrait convenir, sans essai. Aucune extension OPDS trouvée pour Mihon.
+- **Q89 Lecture page par page (PSE)** : reportée, la position ne remonterait pas à Shiori.
+- **Q90 Fichiers synchronisés avec KOReader** : ceux téléchargés par OPDS ; une copie faite autrement demanderait de relire toute la bibliothèque.
+- **Q91 Mihon, tomes précédents** : finir le tome 5 marque aussi les tomes 1 à 4 comme lus (Mihon n'envoie que le plus grand numéro).
+- **Q92 Numéro de page dans l'adresse** (exception au principe 1) : seulement sous `/api/komga`, où l'extension l'impose ; l'adresse porte aussi le hash du tome.
+- **Q93 Compatibilité Komga** : « au mieux », hors de la promesse de stabilité de l'API (extension tierce).
+- **OPDS 1.2 plutôt que 2.0** : plus d'applications la lisent, et le format ne compte guère dans le temps de réponse.
 
 ## Planning après la V1
 
@@ -47,7 +59,7 @@ Le backlog ci-dessous, rangé par version (S : une PR, M : 2 ou 3 PR, L : une ph
 | 1.3 ✅ | Nouveautés suivies ; liste « À lire » par compte ; collections partagées (relations entre séries retirées) | M + S + M |
 | 1.4 ✅ | Liens d'invitation ; sources MangaUpdates et Comic Vine ; séries incomplètes ; actualisation périodique des fiches | M + M + M + S |
 | 1.5 ✅ | Consolidation : montée d'une vieille base, CI macOS, service worker, charge, revue des `shortcut:`, tests instables, captures de la documentation | S × 5 + S à M |
-| suivante | OPDS (lecture et progression, sur les jetons d'API) | M |
+| 1.6 🚧 | Autres applications : catalogue OPDS, position de lecture avec KOReader, Mihon par l'API Komga | M |
 | plus tard | En-tête `Remote-User` (pour les autres installations, inutile ici) | S |
 
 Sur déclencheur, sans version : pagination de la liste des séries (quelques milliers de séries), option JPEG des pages (pauses sur le NAS), signature Windows et macOS (décision de budget), application native (essai Android abandonné en 1.1 : il faudrait faire passer le corps des requêtes par un script injecté, voir l'historique), icône dans la zone de notification.
@@ -68,7 +80,7 @@ Regroupe tout ce qui a été noté « plus tard » pendant les phases 1 à 11 (l
 
 ### Accès et comptes
 
-- **OPDS**, sur les jetons d'API (lecture et progression seulement) : lire depuis Mihon, Panels, KOReader ou une liseuse. Reporté le 2026-11-23 au profit de l'application Android. Points relevés : Basic à accepter pour un jeton (KOReader, Panels), seulement sous `/api/opds` et sans cookie (CSRF), sans `WWW-Authenticate` ailleurs (fenêtre du navigateur) ; PSE met un numéro de page dans l'URL (exception au principe 1, redirection `no-store`) ; téléchargement du fichier d'origine en flux.
+- **Lecture OPDS page par page** (PSE), reportée (Q89).
 - **Liens d'invitation** (conception de la phase 7) : l'administrateur génère `/invite/<jeton>` (256 bits, seul le hash en base, usage unique, 7 jours par défaut) avec le rôle et les bibliothèques du futur compte ; la personne choisit son nom et son mot de passe ; liste et révocation dans Administration → Comptes ; aucune inscription libre.
 - **En-tête `Remote-User`** d'un proxy d'authentification (Authelia, Authentik ; Q42, Q54) : option `--auth-header`, refusée sans `--trusted-proxy` (l'en-tête n'est cru que d'un proxy déclaré) ; session ouverte pour le compte de ce nom ; compte inconnu refusé (page de connexion), jamais créé d'office. Pas utile chez l'utilisateur (Nginx Proxy Manager sans authentification devant).
 
@@ -90,7 +102,7 @@ Regroupe tout ce qui a été noté « plus tard » pendant les phases 1 à 11 (l
 
 ## Limites connues
 
-Décisions assumées, chacune marquée `shortcut:` dans le code avec son seuil (21 ; liste à jour : `/ponytail-debt`). Comparées le 2026-12-15 à une copie de la vraie base, scannée le 2026-11-19 : 246 séries, 4 941 tomes (4 606 CBZ, 335 CBR), 937 465 pages. Aucun seuil n'est atteint. « Usage » : la base ne peut pas le dire, seul un cas vécu le montrerait.
+Décisions assumées, chacune marquée `shortcut:` dans le code avec son seuil (22 ; liste à jour : `/ponytail-debt`). Comparées le 2026-12-15 à une copie de la vraie base, scannée le 2026-11-19 : 246 séries, 4 941 tomes (4 606 CBZ, 335 CBR), 937 465 pages. Aucun seuil n'est atteint. « Usage » : la base ne peut pas le dire, seul un cas vécu le montrerait.
 
 | Raccourci | À revoir si | Vraie bibliothèque |
 |---|---|---|
@@ -109,6 +121,7 @@ Décisions assumées, chacune marquée `shortcut:` dans le code avec son seuil (
 | Résumé replié d'après sa longueur | un bouton « Lire la suite » inutile gêne | 71 résumés sur 370 entre 241 et 400 caractères, où c'est possible sur écran large ; aucun texte coupé sans bouton |
 | Cache de lecture borné en nombre (500 images) | un appareil manque de place | pages plus étroites que 1 080 px : 359 Ko en moyenne, soit 175 Mo ; pire tome : 900 Mo |
 | Tome téléchargé servi hors ligne à un autre compte de l'appareil | appareil partagé, bibliothèques restreintes | 1 compte |
+| Couverture OPDS étroite servie telle quelle, parfois en WebP ou AVIF | une application ne l'affiche pas | usage |
 | 4 rendus d'image en parallèle | serveur plus gros | usage |
 | Couvertures rendues sans cache disque | processeur chargé | usage |
 | Mémoire des vignettes bornée à 1 000 adresses | vignettes manquantes | usage |
@@ -213,3 +226,4 @@ Sans raccourci dans le code : CBR multivolume refusé ; pages AVIF d'origine jam
 - 2026-12-15 : revue des `shortcut:` (1.5e) sur une copie de la vraie base : aucun des 21 seuils n'est atteint, donc aucun code changé ; tableau dans « Limites connues ». Deux commentaires corrigés : la taille du cache de lecture (jusqu'à 1 Go, pas 250 Mo) et le résumé replié (bouton parfois inutile, jamais de texte coupé).
 - 2026-12-15 : publication sans dépendre de macOS (demande de l'utilisateur) : la `1.4.8` est restée bloquée, le job macOS de `release.yml` ayant été annulé après 15 min sans runner. Il est maintenant à part, seulement sur un tag ; release et image Docker ne l'attendent plus, et `publish-macos` ajoute le binaire (attestation, `SHA256SUMS`) quand une machine s'est présentée. Hors tag, `macos.yml` (hebdomadaire) reste le contrôle.
 - 2026-12-15 : 1.5f, dernier lot de la consolidation : causes des deux tests e2e instables trouvées (trace de la CI, lecture du code), défaut de fin de tome corrigé, captures de la documentation générées (`npm run screens`, à la largeur de la tablette) ; cartes de Compte et Administration sur toute la largeur, deux colonnes dès la tablette en paysage ; version `1.5.0`.
+- 2026-12-16 : catalogue OPDS (1.6a) : `Basic` et `WWW-Authenticate` seulement sous `/api/opds`, où le cookie est ignoré ; mêmes images et mêmes contrôles de fichier que le lecteur (409 si modifié, 410 si disparu) ; tomes téléchargés exclus de la compression HTTP (elle retirait la taille et la reprise) ; caractères de contrôle retirés du XML (un seul nom de fichier rendrait tout le flux illisible). Dépendance directe : `base64`, déjà présente par d'autres crates. Version `1.5.1`, la `1.6.0` clôturant la phase.

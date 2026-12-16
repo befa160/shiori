@@ -109,23 +109,7 @@ pub(super) async fn page_image(
         ];
         return Ok((StatusCode::NOT_MODIFIED, cache).into_response());
     }
-    let (path, stamp) = match &page.file {
-        PageFile::Ready(path, stamp) => (path.clone(), *stamp),
-        PageFile::Changed => {
-            return Err(ApiError::new(
-                StatusCode::CONFLICT,
-                "volume_changed",
-                "le fichier a changé depuis le scan : à rescanner",
-            ));
-        }
-        PageFile::Missing => {
-            return Err(ApiError::new(
-                StatusCode::GONE,
-                "volume_unavailable",
-                "aucun fichier connu de ce tome n'existe encore",
-            ));
-        }
-    };
+    let (path, stamp) = ready(&page.file)?;
     let media_type = page.media_type.clone();
     let original = async {
         let app = app.clone();
@@ -156,6 +140,23 @@ pub(super) async fn page_image(
         (header::X_CONTENT_TYPE_OPTIONS, "nosniff".into()),
     ];
     Ok((headers, bytes).into_response())
+}
+
+/// Fichier d'un tome tel que scanné (chemin, taille et date), ou l'erreur qui dit pourquoi non.
+pub(super) fn ready(file: &PageFile) -> Result<(PathBuf, (i64, i64)), ApiError> {
+    match file {
+        PageFile::Ready(path, stamp) => Ok((path.clone(), *stamp)),
+        PageFile::Changed => Err(ApiError::new(
+            StatusCode::CONFLICT,
+            "volume_changed",
+            "le fichier a changé depuis le scan : à rescanner",
+        )),
+        PageFile::Missing => Err(ApiError::new(
+            StatusCode::GONE,
+            "volume_unavailable",
+            "aucun fichier connu de ce tome n'existe encore",
+        )),
+    }
 }
 
 /// Largeur et format du rendu d'une page demandée à `wanted`, ou `None` pour servir l'originale.

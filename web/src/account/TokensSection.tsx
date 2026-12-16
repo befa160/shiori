@@ -33,11 +33,22 @@ const DURATIONS = ['never', '30', '90', '365'] as const
 /** Erreurs qui portent sur le mot de passe ; les autres, sur le nom. */
 const PASSWORD_ERRORS = ['wrong_password', 'rate_limited']
 
+/** Copie `text` et dit si c'est fait. */
+async function copy(text: string, done: string, failed: string) {
+  try {
+    await navigator.clipboard.writeText(text)
+    toast.success(done)
+  } catch {
+    toast.error(failed)
+  }
+}
+
 /** Jetons d'API du compte : pour un autre logiciel (liseuse, OPDS), lecture et progression seulement. */
 export function TokensSection() {
   const { t } = useTranslation()
   const tokens = useQuery({ queryKey: KEY, queryFn: ({ signal }) => api.tokens({ signal }) })
   const [creating, setCreating] = useState(false)
+  const catalog = `${window.location.origin}/api/opds`
   return (
     <section aria-labelledby="account-tokens" className="space-y-3 rounded-md bg-card p-4">
       <h2 id="account-tokens" className="text-lg font-semibold">
@@ -57,6 +68,21 @@ export function TokensSection() {
         <Plus aria-hidden />
         {t('tokens.new')}
       </Button>
+      <div className="space-y-1">
+        <h3 className="text-sm font-medium">{t('tokens.opds')}</h3>
+        <p className="text-sm text-muted-foreground">{t('tokens.opdsHelp')}</p>
+        <div className="flex items-center gap-2 rounded-md bg-muted p-3">
+          <code className="flex-1 font-mono text-sm break-all select-all">{catalog}</code>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t('tokens.opdsCopy')}
+            onClick={() => void copy(catalog, t('tokens.opdsCopied'), t('tokens.opdsCopyFailed'))}
+          >
+            <Copy aria-hidden />
+          </Button>
+        </div>
+      </div>
       <Dialog open={creating} onOpenChange={setCreating}>
         {creating && <NewToken onDone={() => setCreating(false)} />}
       </Dialog>
@@ -129,14 +155,6 @@ function NewToken({ onDone }: { onDone: () => void }) {
   const passwordError = onPassword ? error : null
   if (create.data) {
     const token = create.data.token
-    const copy = async () => {
-      try {
-        await navigator.clipboard.writeText(token)
-        toast.success(t('tokens.copied'))
-      } catch {
-        toast.error(t('tokens.copyFailed'))
-      }
-    }
     return (
       <DialogContent closeLabel={t('common.close')} onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
@@ -145,7 +163,7 @@ function NewToken({ onDone }: { onDone: () => void }) {
         </DialogHeader>
         <div className="flex items-center gap-2 rounded-md bg-muted p-3">
           <code className="flex-1 font-mono text-sm break-all select-all">{token}</code>
-          <Button variant="ghost" size="icon" aria-label={t('tokens.copy')} onClick={() => void copy()}>
+          <Button variant="ghost" size="icon" aria-label={t('tokens.copy')} onClick={() => void copy(token, t('tokens.copied'), t('tokens.copyFailed'))}>
             <Copy aria-hidden />
           </Button>
         </div>

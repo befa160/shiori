@@ -2864,10 +2864,11 @@ dependencies = [
 
 [[package]]
 name = "shiori"
-version = "1.5.0"
+version = "1.5.1"
 dependencies = [
  "anyhow",
  "axum",
+ "base64 0.23.1",
  "clap",
  "comfy-table",
  "directories",
@@ -2878,6 +2879,7 @@ dependencies = [
  "imagesize",
  "notify",
  "qrcode",
+ "quick-xml",
  "ravif",
  "rust-embed",
  "serde",
@@ -2900,7 +2902,7 @@ dependencies = [
 
 [[package]]
 name = "shiori-core"
-version = "1.5.0"
+version = "1.5.1"
 dependencies = [
  "alphanumeric-sort",
  "blake3",
@@ -2921,7 +2923,7 @@ dependencies = [
 
 [[package]]
 name = "shiori-db"
-version = "1.5.0"
+version = "1.5.1"
 dependencies = [
  "argon2",
  "blake3",
@@ -2942,7 +2944,7 @@ dependencies = [
 
 [[package]]
 name = "shiori-meta"
-version = "1.5.0"
+version = "1.5.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -2953,7 +2955,7 @@ dependencies = [
 
 [[package]]
 name = "shiori-testkit"
-version = "1.5.0"
+version = "1.5.1"
 dependencies = [
  "image",
  "pdf-writer",

@@ -701,6 +701,11 @@ export const en: Translations = {
     revokeTitle: 'Delete the token {{name}}?',
     revokeDescription: 'The app using it will no longer reach Shiori.',
     revokeFailed: 'Token not deleted',
+    opds: 'OPDS catalog',
+    opdsHelp: 'To browse and download your volumes in KOReader or another OPDS app: give it this address, any user name, and a token as the password.',
+    opdsCopy: 'Copy the catalog address',
+    opdsCopied: 'Address copied',
+    opdsCopyFailed: 'Could not copy: select the address',
   },
   invite: {
     new: 'Invite',
