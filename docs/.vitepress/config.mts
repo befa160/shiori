@@ -64,6 +64,16 @@ function sidebar(p: string, t: Record<string, string>): DefaultTheme.Sidebar {
   }
 }
 
+const site = 'https://befa160.github.io/shiori/'
+const titles = {
+  fr: 'Shiori — lecteur manga, BD et webtoon auto-hébergé en Rust',
+  en: 'Shiori — self-hosted manga, comic and webtoon reader in Rust',
+}
+const descriptions = {
+  fr: 'Lecteur manga, BD et webtoon auto-hébergé en Rust : CBZ, CBR, PDF, PWA hors ligne, multi-comptes, métadonnées AniList et MangaDex. Alternative à Kavita.',
+  en: 'Self-hosted manga, comic and webtoon reader in Rust: CBZ, CBR, PDF, offline PWA, multi-user, AniList and MangaDex metadata. A Kavita alternative.',
+}
+
 const fr = {
   guide: 'Guide', firstSteps: 'Premiers pas', libraries: 'Bibliothèques', reading: 'Lire', metadata: 'Métadonnées',
   scans: 'Scans, surveillance, santé', diagnostics: 'Codes de diagnostic', accounts: 'Comptes et sécurité', settings: 'Réglages',
@@ -95,12 +105,35 @@ export default defineConfig({
   ignoreDeadLinks: 'localhostLinks',
   lastUpdated: true,
   // sitemap.xml, à déclarer dans la Search Console ; le chemin de `base` doit y être répété.
-  sitemap: { hostname: 'https://befa160.github.io/shiori/' },
+  sitemap: { hostname: site },
   head: [
     ['link', { rel: 'icon', type: 'image/svg+xml', href: '/shiori/favicon.svg' }],
     // Propriété du site dans la Search Console de Google : la retirer annule la validation.
     ['meta', { name: 'google-site-verification', content: 'PXc6BXKddfBGXGqFrraDuoJqUL5qbDnoPLSymlzTpaI' }],
   ],
+  // Adresse canonique et aperçu de partage (Open Graph, Twitter) de chaque page.
+  transformHead({ pageData, title, description }) {
+    if (pageData.isNotFound) return
+    const path = pageData.relativePath.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '')
+    const url = site + path
+    const english = path.startsWith('en/')
+    return [
+      ['link', { rel: 'canonical', href: url }],
+      ['meta', { property: 'og:type', content: 'website' }],
+      ['meta', { property: 'og:site_name', content: 'Shiori' }],
+      ['meta', { property: 'og:title', content: title }],
+      ['meta', { property: 'og:description', content: description }],
+      ['meta', { property: 'og:url', content: url }],
+      ['meta', { property: 'og:image', content: `${site}og.png` }],
+      ['meta', { property: 'og:image:width', content: '1200' }],
+      ['meta', { property: 'og:image:height', content: '630' }],
+      ['meta', { property: 'og:locale', content: english ? 'en_US' : 'fr_FR' }],
+      ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
+      ['meta', { name: 'twitter:title', content: title }],
+      ['meta', { name: 'twitter:description', content: description }],
+      ['meta', { name: 'twitter:image', content: `${site}og.png` }],
+    ]
+  },
   markdown: {
     // ```mermaid → composant rendu dans le navigateur (theme/Mermaid.vue).
     config(md) {
@@ -113,6 +146,8 @@ export default defineConfig({
     },
   },
   themeConfig: {
+    // Le titre long des moteurs de recherche reste hors de la barre du haut.
+    siteTitle: 'Shiori',
     logo: { light: '/logo-light.svg', dark: '/logo.svg' },
     socialLinks: [{ icon: 'github', link: repo }],
     search: {
@@ -137,7 +172,10 @@ export default defineConfig({
     root: {
       label: 'Français',
       lang: 'fr',
-      description: 'Lecteur manga, BD et webtoon auto-hébergé',
+      // Titre complet sur l'accueil seulement ; les autres pages : « Page | Shiori ».
+      title: titles.fr,
+      titleTemplate: 'Shiori',
+      description: descriptions.fr,
       themeConfig: {
         nav: [
           { text: 'Guide', link: '/guide/' },
@@ -164,7 +202,9 @@ export default defineConfig({
       label: 'English',
       lang: 'en',
       link: '/en/',
-      description: 'Self-hosted manga, comics and webtoon reader',
+      title: titles.en,
+      titleTemplate: 'Shiori',
+      description: descriptions.en,
       themeConfig: {
         nav: [
           { text: 'Guide', link: '/en/guide/' },

@@ -11,9 +11,13 @@
 [![Release](https://img.shields.io/github/v/release/befa160/shiori)](https://github.com/befa160/shiori/releases)
 [![Licence MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
 
-**Lecteur de mangas, BD et webtoons auto-hébergé.** Un seul programme (binaire Rust ou image Docker) lit vos dossiers de CBZ, CBR et PDF et les sert à une application web installable, pensée d'abord pour la tablette. Vos fichiers ne sont jamais modifiés.
+**Lecteur manga, BD et webtoon auto-hébergé en Rust (CBZ, CBR, PDF).** Un seul programme (binaire Rust ou image Docker) lit vos dossiers de CBZ, CBR et PDF et les sert à une application web installable, pensée d'abord pour la tablette. Vos fichiers ne sont jamais modifiés.
 
 📖 **Documentation : <https://befa160.github.io/shiori/>** ([English](https://befa160.github.io/shiori/en/))
+
+**Stack** : Rust (axum, tokio, sqlx + SQLite) et React 19 + TypeScript + Tailwind, dans un seul binaire. Alternative à Kavita ou Komga, réécrite de zéro.
+
+> Sans lien avec [go-shiori/shiori](https://github.com/go-shiori/shiori), gestionnaire de favoris écrit en Go qui porte le même nom.
 
 ![L'accueil de Shiori : « Continuer la lecture », puis les étagères des bibliothèques](docs/public/screens/fr/ecran_accueil.jpg)
 
@@ -85,7 +89,7 @@ Les sources de la documentation sont dans [`docs/`](docs/), l'avancement détail
 
 ## In English
 
-Shiori is a self-hosted manga, comics and webtoon reader: a single Rust binary (or Docker image) that reads your CBZ, CBR and PDF folders (JPEG, PNG, WebP, AVIF, BMP and GIF pages) and serves them to an installable web app, designed tablet-first, with offline reading, family accounts and metadata from your files, AniList, MangaDex and Wikipedia. Every page has a stable identity and is checked when scanned, so the reader never shows the wrong page. From 1.0, updates keep your database, volume and page IDs, and the API only grows ([what is promised](https://befa160.github.io/shiori/en/installation/#what-an-update-guarantees-from-1-0)). See the [English documentation](https://befa160.github.io/shiori/en/).
+Shiori is a self-hosted manga, comic and webtoon reader written in Rust (not related to the [go-shiori/shiori](https://github.com/go-shiori/shiori) bookmark manager): a single Rust binary (or Docker image) that reads your CBZ, CBR and PDF folders (JPEG, PNG, WebP, AVIF, BMP and GIF pages) and serves them to an installable web app, designed tablet-first, with offline reading, family accounts and metadata from your files, AniList, MangaDex and Wikipedia. Every page has a stable identity and is checked when scanned, so the reader never shows the wrong page. From 1.0, updates keep your database, volume and page IDs, and the API only grows ([what is promised](https://befa160.github.io/shiori/en/installation/#what-an-update-guarantees-from-1-0)). See the [English documentation](https://befa160.github.io/shiori/en/).
 
 Shiori is built in collaboration with [Claude Code](https://claude.com/claude-code), Anthropic's coding assistant.
 

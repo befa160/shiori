@@ -1,5 +1,7 @@
 ---
 layout: home
+# Le titre complet de la langue, sans « | Shiori » derrière.
+titleTemplate: false
 
 hero:
   name: Shiori
