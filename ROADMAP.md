@@ -50,7 +50,7 @@ Le backlog ci-dessous, rangé par version (S : une PR, M : 2 ou 3 PR, L : une ph
 
 Sur déclencheur, sans version : pagination de la liste des séries (quelques milliers de séries), option JPEG des pages (pauses sur le NAS), signature Windows et macOS (décision de budget), application native (essai Android abandonné en 1.1 : il faudrait faire passer le corps des requêtes par un script injecté, voir l'historique), icône dans la zone de notification.
 
-Entretien courant, sans phase : la routine cloud du mardi (10 h, heure d'hiver) regroupe les PR Dependabot dans une PR vérifiée ; une release corrective (`1.0.x`) suit quand elle apporte quelque chose ; le reste (Triage X, registre shadcn) se fait au fil des lots.
+Entretien courant, sans phase : la routine cloud du mardi (10 h, heure d'hiver) regroupe les PR Dependabot dans une PR vérifiée ; une release corrective (`1.0.x`) suit quand elle apporte quelque chose ; le reste (Triage X) se fait au fil des lots.
 
 ## Backlog : idées et demandes (sans ordre, sauf mention)
 
@@ -67,13 +67,7 @@ Regroupe tout ce qui a été noté « plus tard » pendant les phases 1 à 11 (l
 ### Accès et comptes
 
 - **Lecture OPDS page par page** (PSE), reportée (Q89).
-- **Liens d'invitation** (conception de la phase 7) : l'administrateur génère `/invite/<jeton>` (256 bits, seul le hash en base, usage unique, 7 jours par défaut) avec le rôle et les bibliothèques du futur compte ; la personne choisit son nom et son mot de passe ; liste et révocation dans Administration → Comptes ; aucune inscription libre.
 - **En-tête `Remote-User`** d'un proxy d'authentification (Authelia, Authentik ; Q42, Q54) : option `--auth-header`, refusée sans `--trusted-proxy` (l'en-tête n'est cru que d'un proxy déclaré) ; session ouverte pour le compte de ce nom ; compte inconnu refusé (page de connexion), jamais créé d'office. Pas utile chez l'utilisateur (Nginx Proxy Manager sans authentification devant).
-
-### Métadonnées
-
-- **Sources** : MangaUpdates, Comic Vine.
-- **Actualisation périodique** des fiches liées (aujourd'hui : à la demande, bouton Actualiser).
 
 ### Distribution
 
@@ -84,7 +78,6 @@ Regroupe tout ce qui a été noté « plus tard » pendant les phases 1 à 11 (l
 
 - Format des pages sur une petite machine : AVIF gardé (Q55) ; option JPEG (`--page-format`) seulement si les pauses reviennent en feuilletant sur le NAS.
 - Les deux tomes 7z de Triage X sont à reconvertir par l'utilisateur (signalés `unsupported_archive`).
-- Front : registre shadcn et paquet `cn` (noté en phase 4).
 
 ## Limites connues
 
@@ -218,3 +211,4 @@ Sans raccourci dans le code : CBR multivolume refusé ; pages AVIF d'origine jam
 - 2026-12-16 : le job `docker` échouait sur toutes les branches, Docker Hub refusant l'image BuildKit (429, puis « authentication required ») aux machines de GitHub ; elle vient maintenant de `mirror.gcr.io` (même empreinte). Plus rien n'est pris sur Docker Hub.
 - 2026-12-16 : lecture dans Mihon (1.6c) par un sous-ensemble de l'API de Komga, écrit d'après les requêtes de l'extension et du suivi. Mihon n'envoie que le plus grand numéro lu : quand les numéros d'une série se répètent, manquent ou commencent à 0, c'est la position qui sert, sinon finir le chapitre 3 marquerait les tomes 1 à 3. Adresses sans l'identité de l'image : revérifiées par ETag, jamais immuables. Une condition de recherche inconnue est ignorée, pour qu'une mise à jour de l'extension ne vide pas la liste. Écartés : recherche « Books », listes de lecture, statistiques. Version `1.6.0`, fin de la phase.
 - 2026-12-17 : correctifs de l'audit Ponytail du 2026-12-16 (version `1.6.1`). Connexion : la pause après 6 échecs tient aussi contre des essais simultanés (vérification sous le même verrou que le compte des échecs). Calculs (mot de passe, images) gardés jusqu'à leur vraie fin, même client parti. Identification web : un résultat automatique ne remplace plus un lien choisi ou délié pendant la recherche. Sauvegarde, envoi et restauration vont au bout même si le client coupe ; restauration refusée pendant une identification web (409 `identify_running`). PDF : une image aux données abîmées (somme de contrôle zlib fausse, flux coupé, filtre inconnu) est une erreur, jamais des pixels faux ; dépendance directe `flate2`, déjà présente par `zip`. Bibliothèques et comptes créés en une transaction (racines qui se chevauchent, accès d'un nouveau lecteur). Arrêt du serveur borné à 5 s ; erreurs d'accept espacées. Hors ligne : l'échec d'un compte n'efface plus le tome d'un autre, aucune page orpheline après une erreur, réseau coupé = file en pause ; stockage plein n'empêche plus d'afficher la page. « Mon compte » puis « Santé » ne plante plus, et une erreur d'affichage donne un écran traduit. Le nom de la série n'est retiré d'un titre de tome que s'il est entier.
+- 2026-12-17 : backlog nettoyé : liens d'invitation, sources MangaUpdates et Comic Vine, actualisation périodique des fiches (livrés en 1.4) et registre shadcn (en place depuis la phase 4) retirés.
