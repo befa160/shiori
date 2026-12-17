@@ -285,10 +285,15 @@ async fn render_cached(
         done.await;
     };
     // Jeton d'abord : au plus `renders` originales en mémoire à la fois, pas une par requête.
-    let _permit = if wait {
-        app.renders.acquire().await.expect("sémaphore jamais fermé")
+    // Gardé par le calcul jusqu'à sa fin, même si le client s'en va entre-temps.
+    let permit = if wait {
+        app.renders
+            .clone()
+            .acquire_owned()
+            .await
+            .expect("sémaphore jamais fermé")
     } else if app.renders.available_permits() > 1
-        && let Ok(permit) = app.renders.try_acquire()
+        && let Ok(permit) = app.renders.clone().try_acquire_owned()
     {
         permit
     } else {
@@ -298,6 +303,7 @@ async fn render_cached(
     let cache = app.clone();
     let failed = |e: String| ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "render_failed", e);
     tokio::task::spawn_blocking(move || {
+        let _permit = permit;
         let start = std::time::Instant::now();
         let bytes = render::render(&original, width, format)?;
         // Durée d'un rendu (`RUST_LOG=shiori=debug`) : mesurer l'encodage sur une petite machine.
@@ -475,13 +481,21 @@ pub(super) async fn cover(
     let (bytes, media_type) = match resize {
         None => (found.bytes, found.media_type.to_owned()),
         Some((w, f)) => {
-            let _permit = app.renders.acquire().await.expect("sémaphore jamais fermé");
+            let permit = app
+                .renders
+                .clone()
+                .acquire_owned()
+                .await
+                .expect("sémaphore jamais fermé");
             let failed =
                 |e: String| ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "render_failed", e);
-            let bytes = tokio::task::spawn_blocking(move || render::render(&found.bytes, w, f))
-                .await
-                .map_err(|_| failed("rendu interrompu".into()))?
-                .map_err(failed)?;
+            let bytes = tokio::task::spawn_blocking(move || {
+                let _permit = permit;
+                render::render(&found.bytes, w, f)
+            })
+            .await
+            .map_err(|_| failed("rendu interrompu".into()))?
+            .map_err(failed)?;
             (bytes, f.media_type().to_owned())
         }
     };

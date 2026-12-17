@@ -39,8 +39,23 @@ pub(crate) async fn list(_: Admin, State(app): State<Arc<App>>) -> Json<Listing>
 }
 
 pub(crate) async fn create(_: Admin, State(app): State<Arc<App>>) -> Result<Response, ApiError> {
-    let file = app.backups.create(&app.db).await?;
+    let file = to_the_end(async move { Ok(app.backups.create(&app.db).await?) }).await?;
     Ok((StatusCode::CREATED, Json(file)).into_response())
+}
+
+/// Va au bout dans sa propre tâche, même si le client coupe la connexion : une copie ou une
+/// restauration arrêtée au milieu laisserait la base attachée et des fichiers de travail.
+async fn to_the_end<T: Send + 'static>(
+    work: impl Future<Output = Result<T, ApiError>> + Send + 'static,
+) -> Result<T, ApiError> {
+    tokio::spawn(work).await.map_err(|e| {
+        tracing::error!("sauvegarde interrompue : {e}");
+        ApiError::new(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "internal",
+            "erreur interne",
+        )
+    })?
 }
 
 fn named(app: &App, name: &str) -> Result<std::path::PathBuf, ApiError> {
@@ -91,15 +106,20 @@ pub(crate) async fn upload(
     State(app): State<Arc<App>>,
     body: Body,
 ) -> ApiResult<BackupFile> {
-    let dir = &app.backups.dir;
-    std::fs::create_dir_all(dir).map_err(shiori_db::Error::Io)?;
-    let part = shiori_db::temp_file(dir);
-    let written = receive(body, &part).await;
-    if let Err(e) = written {
+    let dir = app.backups.dir.clone();
+    std::fs::create_dir_all(&dir).map_err(shiori_db::Error::Io)?;
+    let part = shiori_db::temp_file(&dir);
+    // Client parti en cours d'envoi : la lecture du corps échoue et le fichier partiel part.
+    let received = to_the_end({
+        let part = part.clone();
+        async move { receive(body, &part).await }
+    })
+    .await;
+    if let Err(e) = received {
         let _ = std::fs::remove_file(&part);
         return Err(e);
     }
-    let path = app.db.free_name(dir, "shiori-importee").await?;
+    let path = app.db.free_name(&dir, "shiori-importee").await?;
     std::fs::rename(&part, &path).map_err(shiori_db::Error::Io)?;
     let name = path.file_name().unwrap_or_default().to_string_lossy();
     let file = app.backups.list().into_iter().find(|f| f.name == name);
@@ -144,19 +164,33 @@ pub(crate) async fn restore(
     Path(name): Path<String>,
 ) -> Result<StatusCode, ApiError> {
     let path = named(&app, &name)?;
-    // Un scan écrit pendant toute sa passe : il écrirait dans une base qui n'est plus la sienne.
-    // La garde tient jusqu'à la fin : ni la surveillance ni le scan périodique ne démarrent.
-    let Some(_idle) = app.scanner.idle().await else {
-        return Err(ApiError::new(
-            StatusCode::CONFLICT,
-            "scan_already_running",
-            "un scan est en cours : attendez sa fin ou annulez-le",
-        ));
-    };
-    let dir = &app.backups.dir;
-    app.db.backup(dir, "shiori-avant-restauration").await?;
-    app.db.restore(&path, dir).await.map_err(invalid)?;
-    tracing::warn!("base restaurée depuis {name}");
+    to_the_end(async move {
+        // Un scan écrit pendant toute sa passe : il écrirait dans une base qui n'est plus la
+        // sienne. La garde tient jusqu'à la fin : ni la surveillance ni le scan périodique ne
+        // démarrent.
+        let Some(_idle) = app.scanner.idle().await else {
+            return Err(ApiError::new(
+                StatusCode::CONFLICT,
+                "scan_already_running",
+                "un scan est en cours : attendez sa fin ou annulez-le",
+            ));
+        };
+        // Une identification web écrit ses fiches par numéro de série : après la restauration,
+        // ces numéros désigneraient d'autres séries. Aucune ne démarre avant la fin.
+        let Some(_quiet) = app.metadata.quiet() else {
+            return Err(ApiError::new(
+                StatusCode::CONFLICT,
+                "identify_running",
+                "une identification web est en cours : attendez sa fin",
+            ));
+        };
+        let dir = &app.backups.dir;
+        app.db.backup(dir, "shiori-avant-restauration").await?;
+        app.db.restore(&path, dir).await.map_err(invalid)?;
+        tracing::warn!("base restaurée depuis {name}");
+        Ok(())
+    })
+    .await?;
     Ok(StatusCode::NO_CONTENT)
 }
 

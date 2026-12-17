@@ -142,12 +142,19 @@ impl Db {
         if !root.is_absolute() || !std::fs::metadata(root).is_ok_and(|m| m.is_dir()) {
             return Err(LibraryError::NotADirectory(key));
         }
-        for other in self.libraries().await? {
-            if other.name == name {
-                return Err(LibraryError::NameTaken(other.name));
+        // Vérifier puis écrire dans la même transaction, qui réserve l'écriture : deux créations
+        // simultanées ne peuvent pas poser deux racines qui se chevauchent.
+        let mut tx = self.pool.begin_with("BEGIN IMMEDIATE").await?;
+        for other in sqlx::query("SELECT name, root FROM libraries")
+            .fetch_all(&mut *tx)
+            .await?
+        {
+            let (other_name, other_root): (String, String) = (other.get("name"), other.get("root"));
+            if other_name == name {
+                return Err(LibraryError::NameTaken(other_name));
             }
-            if overlaps(&other.root, &key) {
-                return Err(LibraryError::Overlaps(key, other.name));
+            if overlaps(&other_root, &key) {
+                return Err(LibraryError::Overlaps(key, other_name));
             }
         }
         let sql = concat!(
@@ -159,9 +166,10 @@ impl Db {
             .bind(name)
             .bind(&key)
             .bind(to_db(&kind))
-            .fetch_one(&self.pool)
+            .fetch_one(&mut *tx)
             .await?
             .get("id");
+        tx.commit().await?;
         Ok(Library {
             id,
             name: name.to_owned(),

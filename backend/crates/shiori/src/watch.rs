@@ -156,7 +156,9 @@ async fn run(app: Arc<App>, timing: Timing) {
             }
             _ = tick.tick() => {
                 let Ok(libraries) = app.db.libraries().await else { continue };
-                if let Some(watcher) = watcher.as_mut() {
+                // Sorti le temps du tour : poser la surveillance parcourt tous les dossiers
+                // (lent sur un NAS), dans un fil bloquant plutôt que dans l'exécuteur.
+                if let Some(mut w) = watcher.take() { 'tour: {
                     for library in &libraries {
                         let root = PathBuf::from(&library.root);
                         let known = watched.iter().any(|(id, _, _)| *id == library.id);
@@ -164,12 +166,23 @@ async fn run(app: Arc<App>, timing: Timing) {
                         if !library.watch || known || waiting {
                             continue;
                         }
-                        match watcher.watch(&root, RecursiveMode::Recursive) {
+                        let dir = root.clone();
+                        let Ok((back, done, real)) = tokio::task::spawn_blocking(move || {
+                            let done = w.watch(&dir, RecursiveMode::Recursive);
+                            let real = std::fs::canonicalize(&dir).unwrap_or(dir);
+                            (w, done, real)
+                        })
+                        .await
+                        else {
+                            tracing::error!("surveillance des dossiers arrêtée");
+                            break 'tour;
+                        };
+                        w = back;
+                        match done {
                             Ok(()) => {
                                 if failed.remove(&library.id).is_some() {
                                     tracing::info!("{} de nouveau surveillé", root.display());
                                 }
-                                let real = std::fs::canonicalize(&root).unwrap_or_else(|_| root.clone());
                                 watched.push((library.id, root.clone(), real));
                                 // Ce qui a changé pendant qu'on ne regardait pas. Pas pour une
                                 // bibliothèque qui vient d'être créée : l'interface lance son
@@ -189,11 +202,12 @@ async fn run(app: Arc<App>, timing: Timing) {
                     watched.retain(|(id, root, _)| {
                         let keep = libraries.iter().any(|l| l.id == *id && l.watch);
                         if !keep {
-                            let _ = watcher.unwatch(root);
+                            let _ = w.unwatch(root);
                         }
                         keep
                     });
-                }
+                    watcher = Some(w);
+                } }
                 seen = Some(libraries.iter().map(|l| l.id).collect());
                 let hours = app.db.settings().await.map_or(0, |s| s.full_scan_hours);
                 if hours > 0 && last_full.elapsed() >= timing.hour * hours {

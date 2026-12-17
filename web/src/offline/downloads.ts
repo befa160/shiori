@@ -20,6 +20,8 @@ const INDEX = 'shiori.downloads'
 const QUEUE = 'shiori.downloadQueue'
 /** Pages demandées en même temps : assez pour remplir la ligne, sans accaparer le serveur. */
 const PARALLEL = 3
+/** Nouvel essai d'une file en pause quand le réseau semble là mais que le serveur ne répond pas. */
+const RETRY_MS = 30_000
 
 export interface Download {
   volumeId: string
@@ -56,6 +58,8 @@ interface State {
 
 let state: State = { downloads: readIndex(), queue: [] }
 let running: AbortController | null = null
+/** File en pause après une coupure : un seul message, pas un à chaque nouvel essai. */
+let paused = false
 /** Change à chaque remise à zéro de test : une ancienne boucle de téléchargement s'arrête. */
 let generation = 0
 const listeners = new Set<() => void>()
@@ -183,12 +187,27 @@ async function run() {
     running = new AbortController()
     try {
       const { pages, bytes } = await download(job, running.signal)
+      paused = false
       const { done: _done, total: _total, ...request } = job
       update({ downloads: [...state.downloads, { ...request, pages, bytes, userId: deviceUser() ?? undefined }] })
     } catch (error) {
-      await deleteVolume(job.volumeId)
-      if (!running.signal.aborted) {
-        toast.error(i18n.t('offline.failed', { label: downloadLabel(job) }), { description: errorText(error as Error, i18n.t) })
+      // Les pages sont communes aux comptes : celles d'un tome qu'un autre compte garde restent.
+      if (!state.downloads.some((d) => d.volumeId === job.volumeId)) await deleteVolume(job.volumeId)
+      const network = error instanceof ApiError && error.code === 'network'
+      if (!running.signal.aborted && !(network && paused)) {
+        const title = network ? 'offline.paused' : 'offline.failed'
+        toast.error(i18n.t(title, { label: downloadLabel(job) }), { description: errorText(error as Error, i18n.t) })
+      }
+      // Réseau coupé : la file reste et reprend au retour du réseau, au lieu que chaque tome
+      // échoue à son tour et en sorte. Serveur redémarré, téléphone toujours en ligne : pas
+      // d'événement `online`, d'où le nouvel essai au bout de 30 s.
+      if (network && !running.signal.aborted && mine === generation) {
+        running = null
+        paused = true
+        const retry = () => void (!running && mine === generation && run())
+        addEventListener('online', retry, { once: true })
+        setTimeout(retry, RETRY_MS)
+        return
       }
     }
     if (mine !== generation) return
@@ -230,17 +249,25 @@ async function download(job: Job, signal: AbortSignal) {
     update({ queue: state.queue.map((j) => (j.volumeId === job.volumeId ? { ...j, done, total: readable.length } : j)) })
   progress(0)
   let done = 0
+  const failures: unknown[] = []
   const worker = async () => {
-    while (next < readable.length) {
-      const response = await keep(pageUrl(readable[next++], view))
-      // Taille lue avant l'ajout : `bytes += await …` lirait `bytes` avant l'attente et perdrait
-      // les pages finies entre-temps par les autres requêtes.
-      const size = (await response.blob()).size
-      bytes += size
-      progress(++done)
+    while (next < readable.length && failures.length === 0) {
+      try {
+        const response = await keep(pageUrl(readable[next++], view))
+        // Taille lue avant l'ajout : `bytes += await …` lirait `bytes` avant l'attente et perdrait
+        // les pages finies entre-temps par les autres requêtes.
+        const size = (await response.blob()).size
+        bytes += size
+        progress(++done)
+      } catch (error) {
+        failures.push(error)
+      }
     }
   }
+  // Toutes les requêtes finies avant d'effacer le tome : une page encore en route arriverait dans
+  // le cache après le ménage et n'en sortirait plus.
   await Promise.all(Array.from({ length: PARALLEL }, worker))
+  if (failures.length > 0) throw failures[0]
   return { pages: readable.length, bytes }
 }
 
@@ -265,6 +292,7 @@ export function resetForTests() {
   generation++
   running?.abort()
   running = null
+  paused = false
   state = { downloads: readIndex(), queue: [] }
   shown = null
   listeners.clear()

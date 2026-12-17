@@ -86,10 +86,15 @@ impl Db {
             .execute(&mut *conn)
             .await?;
         let copied = copy_all(&mut conn).await;
-        sqlx::query("DETACH DATABASE src")
-            .execute(&mut *conn)
-            .await?;
-        copied
+        let detached = sqlx::query("DETACH DATABASE src").execute(&mut *conn).await;
+        // L'échec de la copie d'abord : c'est lui qui dit ce qui n'a pas marché.
+        copied?;
+        // Base encore attachée : la connexion ne doit pas resservir (« src is already in use »).
+        if detached.is_err() {
+            conn.detach();
+        }
+        detached?;
+        Ok(())
     }
 }
 

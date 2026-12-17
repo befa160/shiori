@@ -14,8 +14,9 @@ const request = (volumeId: string, seriesId = 7) => ({ volumeId, seriesId, serie
 
 let kept: ReturnType<typeof fakeCaches>
 /** Le serveur : fiches JSON, puis chaque page (4 octets) ; `fail` répond en erreur à une adresse. */
-function serve({ fail, hang }: { fail?: string; hang?: string } = {}) {
+function serve({ fail, hang, slow }: { fail?: string; hang?: string; slow?: string } = {}) {
   const fetch = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url === slow) await new Promise((resolve) => setTimeout(resolve, 50))
     if (url === hang) {
       return new Promise<Response>((_, reject) => init?.signal?.addEventListener('abort', () => reject(new DOMException('arrêt', 'AbortError'))))
     }
@@ -95,13 +96,42 @@ describe('tomes téléchargés', () => {
     expect(toast.error).toHaveBeenCalledWith('Téléchargement de Tome a interrompu', { description: 'Erreur interne du serveur' })
   })
 
-  it('serveur injoignable : erreur réseau traduite', async () => {
+  it('une page encore en route quand une autre échoue ne reste pas dans le cache', async () => {
+    serve({ fail: '/api/pages/p3/', slow: '/api/pages/p1/image?w=800&f=avif' })
+    const result = state()
+    act(() => enqueue([request('a')]))
+    await waitFor(() => expect(result.current.queue).toEqual([]))
+    await new Promise((resolve) => setTimeout(resolve, 80))
+    expect(kept(OFFLINE_CACHE).filter((url) => url.startsWith('/api/pages/'))).toEqual([])
+  })
+
+  it('réseau coupé : la file reste, en pause, et reprend au retour du réseau', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))))
+    const result = state()
+    act(() => enqueue([request('a'), request('b')]))
+    await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1))
+    expect(toast.error.mock.calls[0][0]).toBe('Téléchargement de Tome a en pause : il reprendra au retour du réseau')
+    expect(toast.error.mock.calls[0][1].description).not.toContain('Failed to fetch')
+    expect(result.current.queue.map((j) => j.volumeId)).toEqual(['a', 'b'])
+    expect(result.current.downloads).toEqual([])
+    serve()
+    act(() => void dispatchEvent(new Event('online')))
+    await waitFor(() => expect(result.current.downloads.map((d) => d.volumeId)).toEqual(['a', 'b']))
+  })
+
+  it('serveur redémarré, téléphone en ligne : la file repart seule au bout de 30 s', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
     vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))))
     const result = state()
     act(() => enqueue([request('a')]))
-    await waitFor(() => expect(toast.error).toHaveBeenCalled())
-    expect(toast.error.mock.calls[0][1].description).not.toContain('Failed to fetch')
-    expect(result.current.downloads).toEqual([])
+    await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1))
+    // Toujours injoignable au premier nouvel essai : pas de second message.
+    await act(() => vi.advanceTimersByTimeAsync(30_000))
+    expect(toast.error).toHaveBeenCalledTimes(1)
+    serve()
+    await act(() => vi.advanceTimersByTimeAsync(30_000))
+    await waitFor(() => expect(result.current.downloads.map((d) => d.volumeId)).toEqual(['a']))
+    vi.useRealTimers()
   })
 
   it('s’annule en cours (sans message) ou dans la file', async () => {
@@ -144,6 +174,14 @@ describe('tomes téléchargés', () => {
     expect(other.current.downloads).toEqual([])
     act(() => enqueue([request('a')]))
     await waitFor(() => expect(other.current.downloads).toHaveLength(1))
+    // Un échec de son second téléchargement n'efface pas celui du compte 1.
+    localStorage.setItem('shiori.user', '3')
+    serve({ fail: '/api/pages/p3/' })
+    act(() => enqueue([request('a')]))
+    await waitFor(() => expect(toast.error).toHaveBeenCalled())
+    await waitFor(() => expect(state().current.queue).toEqual([]))
+    expect(kept(OFFLINE_CACHE)).toContain('/api/pages/p1/image?w=800&f=avif')
+    localStorage.setItem('shiori.user', '2')
     // Il le retire : les pages restent pour le compte 1.
     await act(() => remove('a'))
     expect(kept(OFFLINE_CACHE)).toContain('/api/volumes/a/pages')

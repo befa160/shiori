@@ -282,9 +282,15 @@ impl Pass {
     async fn scan(&self, target: Target) -> Result<bool, shiori_db::Error> {
         let (files, folder, unreadable) = match target {
             Target::Folder(dir) => {
-                let (mut files, mut unreadable) = (Vec::new(), Vec::new());
-                crate::scan::walk(&dir, &mut files, &mut unreadable);
-                files.sort();
+                // Des milliers de dossiers sur un NAS : parcourus hors de l'exécuteur.
+                let (files, dir, unreadable) = tokio::task::spawn_blocking(move || {
+                    let (mut files, mut unreadable) = (Vec::new(), Vec::new());
+                    crate::scan::walk(&dir, &mut files, &mut unreadable);
+                    files.sort();
+                    (files, dir, unreadable)
+                })
+                .await
+                .map_err(|e| shiori_db::Error::Io(std::io::Error::other(e)))?;
                 (files, Some(dir), unreadable)
             }
             Target::File(file) => (vec![file], None, Vec::new()),

@@ -290,8 +290,13 @@ fn many_large_images_on_one_page_are_refused_together() {
     let mut archive = PdfArchive::open(&path).unwrap();
     assert!(matches!(
         archive.read_entry(0),
-        Err(ArchiveError::ImageUndecodable(m)) if m.contains("ensemble")
+        Err(ArchiveError::ImageUndecodable(_))
     ));
+    // La seconde n'est pas décodée du tout (la première, qui n'a que 4 × 4 pixels écrits, est
+    // refusée comme incomplète).
+    let (pdf, file) = load(&path).unwrap();
+    let probe = probe(&pdf, 0, file, true);
+    assert!(matches!(&probe.decoded[1], Err(m) if m.contains("ensemble")));
 }
 
 #[test]
@@ -420,4 +425,77 @@ fn transparency_is_kept_then_flattened_on_white() {
         (dot(), Rect::new(0.0, 0.0, 1000.0, 1000.0)),
     ]);
     assert!(huge.unwrap_err().contains("trop grande"));
+}
+
+/// PDF d'une page : une image RVB de 60 × 90 au dégradé, flux `data` sous le filtre `filter`.
+fn flate_pdf(dir: &std::path::Path, name: &str, data: &[u8], filter: &str) -> PathBuf {
+    let stream = |dict: String, body: &[u8]| {
+        let mut out = format!("<<{dict}/Length {}>>\nstream\n", body.len()).into_bytes();
+        out.extend_from_slice(body);
+        out.extend_from_slice(b"\nendstream");
+        out
+    };
+    let objects = [
+        b"<</Type/Catalog/Pages 2 0 R>>".to_vec(),
+        b"<</Type/Pages/Kids[3 0 R]/Count 1>>".to_vec(),
+        b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 60 90]/Contents 4 0 R/Resources<</XObject<</I 5 0 R>>>>>>".to_vec(),
+        stream(String::new(), b"q 60 0 0 90 0 0 cm /I Do Q"),
+        stream(
+            format!("/Type/XObject/Subtype/Image/Width 60/Height 90/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/{filter}"),
+            data,
+        ),
+    ];
+    let mut pdf = b"%PDF-1.7\n".to_vec();
+    let mut offsets = Vec::new();
+    for (i, object) in objects.iter().enumerate() {
+        offsets.push(pdf.len());
+        pdf.extend_from_slice(format!("{} 0 obj\n", i + 1).as_bytes());
+        pdf.extend_from_slice(object);
+        pdf.extend_from_slice(b"\nendobj\n");
+    }
+    let xref = pdf.len();
+    pdf.extend_from_slice(b"xref\n0 6\n0000000000 65535 f \n");
+    for offset in offsets {
+        pdf.extend_from_slice(format!("{offset:010} 00000 n \n").as_bytes());
+    }
+    pdf.extend_from_slice(
+        format!("trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n{xref}\n%%EOF\n").as_bytes(),
+    );
+    let path = dir.join(name);
+    std::fs::write(&path, pdf).unwrap();
+    path
+}
+
+#[test]
+fn a_damaged_image_stream_is_an_error_never_wrong_pixels() {
+    let dir = tempfile::tempdir().unwrap();
+    let pixels: Vec<u8> = (0..90u32)
+        .flat_map(|y| (0..60u32).flat_map(move |x| [(x * 4) as u8, (y * 2) as u8, (x ^ y) as u8]))
+        .collect();
+    let mut encoder = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
+    encoder.write_all(&pixels).unwrap();
+    let good = encoder.finish().unwrap();
+    let mut flipped = good.clone();
+    let middle = flipped.len() / 2;
+    for byte in &mut flipped[middle..middle + 8] {
+        *byte ^= 0x5a;
+    }
+    let read = |name: &str, data: &[u8], filter: &str| {
+        let path = flate_pdf(dir.path(), name, data, filter);
+        PdfArchive::open(&path).unwrap().read_entry(0)
+    };
+    let page = read("ok.pdf", &good, "FlateDecode").unwrap();
+    assert_eq!(decoded(&page).to_rgb8().into_raw(), pixels);
+    for (name, data, filter) in [
+        ("abime.pdf", &flipped[..], "FlateDecode"),
+        ("coupe.pdf", &good[..good.len() / 2], "FlateDecode"),
+        ("filtre.pdf", &good[..], "Inconnu"),
+    ] {
+        let page = read(name, data, filter);
+        assert!(
+            matches!(page, Err(ArchiveError::ImageUndecodable(_))),
+            "{name} : {:?}",
+            page.map(|b| b.len())
+        );
+    }
 }

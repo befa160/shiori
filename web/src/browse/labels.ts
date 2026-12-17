@@ -30,7 +30,9 @@ export function volumeLabel(v: VolumeName, t: TFunction, language: string): stri
 export function volumeTitle(title: string | undefined, series: string): string | null {
   if (!title) return null
   let rest = title.trim()
-  if (rest.toLocaleLowerCase().startsWith(series.toLocaleLowerCase())) rest = rest.slice(series.length)
+  // Le nom entier seulement : « Airborne » ne perd pas « Air ».
+  const after = rest.charAt(series.length)
+  if (rest.toLocaleLowerCase().startsWith(series.toLocaleLowerCase()) && !/[\p{L}\p{N}]/u.test(after)) rest = rest.slice(series.length)
   rest = rest.replace(/^[\s\-–—:·,.]+/, '').trim()
   const onlyNumber = /^(tome|t\.?|vol(ume)?\.?|chap(itre|ter)?\.?|ch\.?|#)?\s*\d+([.,]\d+)?$/i
   return rest === '' || onlyNumber.test(rest) ? null : rest

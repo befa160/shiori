@@ -79,8 +79,12 @@ async function cacheFirst(request, name, max) {
   if (cached) return cached
   const response = await fetch(request)
   if (response.status === 200) {
-    await cache.put(request, response.clone())
-    await trim(cache, max)
+    try {
+      await cache.put(request, response.clone())
+      await trim(cache, max)
+    } catch {
+      // Stockage plein : la page reçue s'affiche quand même, elle ne sera seulement pas gardée.
+    }
   }
   return response
 }

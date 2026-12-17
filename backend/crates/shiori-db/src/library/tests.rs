@@ -611,3 +611,22 @@ async fn watch_is_on_by_default_and_can_be_stopped() {
     assert!(!db.libraries().await.unwrap()[0].watch);
     assert!(!db.set_library_watch(library.id + 1, true).await.unwrap());
 }
+
+#[tokio::test]
+async fn overlapping_roots_created_at_once_give_one_library() {
+    let (dir, db, _) = setup().await;
+    let parent = dir.path().join("bd");
+    let child = parent.join("tintin");
+    std::fs::create_dir_all(&child).unwrap();
+    for round in 0..10 {
+        let (p, c) = (format!("Parent {round}"), format!("Enfant {round}"));
+        let (a, b) = tokio::join!(
+            db.create_library(&p, &parent, LibraryKind::Manga),
+            db.create_library(&c, &child, LibraryKind::Manga),
+        );
+        // Avant, les deux vérifications passaient parfois avant la première écriture.
+        assert_eq!(a.is_ok() as u8 + b.is_ok() as u8, 1, "tour {round}");
+        let made = a.or(b).unwrap();
+        assert!(db.delete_library(made.id).await.unwrap());
+    }
+}

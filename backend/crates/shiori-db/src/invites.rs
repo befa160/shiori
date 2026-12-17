@@ -124,8 +124,8 @@ impl Db {
         })
     }
 
-    /// Invitations pas encore utilisées (auteur toujours administrateur), périmées comprises, de la plus récente à la plus
-    /// ancienne.
+    /// Invitations pas encore utilisées (auteur toujours administrateur), périmées comprises,
+    /// de la plus récente à la plus ancienne.
     pub async fn invites(&self) -> Result<Vec<Invite>, Error> {
         sqlx::query(concat!(
             select!(),

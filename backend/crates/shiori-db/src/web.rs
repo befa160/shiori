@@ -104,6 +104,15 @@ fn state(row: &SqliteRow) -> Result<SourceState, Error> {
     })
 }
 
+/// Une fiche choisie ou déliée par l'utilisateur pendant une identification automatique ne
+/// doit pas être remplacée par son résultat, calculé sur l'état d'avant.
+/// shortcut: la relecture d'une fiche choisie à la main passe toujours (`matched_by = 'user'`), même déliée pendant ces quelques secondes ; distinguer relecture et nouveau choix si cela gêne.
+macro_rules! kept_choice {
+    () => {
+        "(series_sources.matched_by IS NOT 'user' AND NOT series_sources.unlinked)"
+    };
+}
+
 impl Db {
     /// Enregistre le résultat d'une recherche ou d'une lecture, puis recalcule la série ; sans
     /// effet si la série n'existe plus.
@@ -125,7 +134,9 @@ impl Db {
                 now!(),
                 " WHERE EXISTS (SELECT 1 FROM series WHERE id = ?1) ON CONFLICT (series_id, source) DO UPDATE SET external_id = excluded.external_id,
                    matched_by = excluded.matched_by, data = excluded.data, candidates = NULL,
-                   checked_at = excluded.checked_at, last_error = NULL, unlinked = 0"
+                   checked_at = excluded.checked_at, last_error = NULL, unlinked = 0
+                 WHERE excluded.matched_by = 'user' OR ",
+                kept_choice!()
             ))
             .bind(series)
             .bind(source)
@@ -137,7 +148,8 @@ impl Db {
                 now!(),
                 " WHERE EXISTS (SELECT 1 FROM series WHERE id = ?1) ON CONFLICT (series_id, source) DO UPDATE SET external_id = NULL, matched_by = NULL,
                    data = NULL, candidates = excluded.candidates, checked_at = excluded.checked_at,
-                   last_error = NULL"
+                   last_error = NULL WHERE ",
+                kept_choice!()
             ))
             .bind(series)
             .bind(source)
@@ -197,9 +209,6 @@ impl Db {
         .collect()
     }
 
-    /// Séries à identifier chez `source` : jamais cherchées, ou dont le dernier essai a raté
-    /// sans lien ; jamais une source déliée par l'utilisateur. `series` restreint à une série
-    /// (bouton « Identifier »), `None` : toutes.
     /// Au plus `limit` fiches liées relues pour la dernière fois il y a plus de `days` jours, les
     /// plus anciennes d'abord (un échec note aussi la date : la fiche repasse en fin de file).
     pub async fn stale_sources(&self, days: u32, limit: u32) -> Result<Vec<StaleSource>, Error> {
@@ -225,6 +234,9 @@ impl Db {
         .collect()
     }
 
+    /// Séries à identifier chez `source` : jamais cherchées, ou dont le dernier essai a raté
+    /// sans lien ; jamais une source déliée par l'utilisateur. `series` restreint à une série
+    /// (bouton « Identifier »), `None` : toutes.
     pub async fn to_identify(
         &self,
         source: SourceId,
@@ -310,9 +322,6 @@ pub struct Cover {
 }
 
 impl Db {
-    /// Garde une couverture téléchargée et rend son identifiant (hash du contenu) ; `None` si
-    /// ce n'est pas une image JPEG, PNG ou WebP lisible, de 4 096 px de côté au plus.
-    /// Une couverture remplacée ou d'une source déliée part avec [`Db::purge_covers`].
     /// Efface les couvertures qu'aucune série n'a choisies (remplacées, source déliée, série
     /// supprimée). Gardée une heure au moins : choisir une couverture la garde d'abord, puis
     /// l'associe à la série, et une purge entre les deux ne doit pas la perdre.
@@ -330,6 +339,9 @@ impl Db {
         Ok(done.rows_affected())
     }
 
+    /// Garde une couverture téléchargée et rend son identifiant (hash du contenu) ; `None` si
+    /// ce n'est pas une image JPEG, PNG ou WebP lisible, de 4 096 px de côté au plus.
+    /// Une couverture remplacée ou d'une source déliée part avec [`Db::purge_covers`].
     pub async fn store_cover(&self, bytes: Vec<u8>) -> Result<Option<String>, Error> {
         use imagesize::ImageType;
         let media_type = match imagesize::image_type(&bytes) {

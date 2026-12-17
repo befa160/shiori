@@ -550,6 +550,7 @@ export const en: Translations = {
     open: 'Read',
     openNamed: 'Read {{label}}',
     failed: 'Download of {{label}} interrupted',
+    paused: 'Download of {{label}} paused: it will resume when the network is back',
     unavailable: 'Offline reading unavailable here',
     unavailableHelp:
       'This installation has no active service worker: a downloaded volume would not open without a network. Install the app from the browser you read in, at the same address, then open it once online.',
@@ -793,6 +794,7 @@ export const en: Translations = {
     invalid_key: 'Comic Vine key refused: check it in Administration → Metadata',
     invalid_backup: 'This file is not a readable Shiori backup',
     backup_too_new: 'Backup from a newer Shiori version: update Shiori first',
+    identify_running: 'A web identification is running: wait for it to finish',
     scan_already_running: 'A scan is already running: wait for it to finish, or cancel it',
     network: 'Server unreachable',
     http_error: 'HTTP error {{status}}',

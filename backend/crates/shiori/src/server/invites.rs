@@ -13,7 +13,7 @@ use axum::response::{IntoResponse, Response};
 use serde::{Deserialize, Serialize};
 use shiori_db::{Invite, Role, Session};
 
-use super::auth::{Admin, Client, address_limit, client_address, rate_limited, sign_in};
+use super::auth::{Admin, Client, address_limit, client_address, limited, sign_in};
 use super::{ApiError, ApiResult, App, int_id, invalid_body};
 
 /// Durées de validité proposées, en jours (Q78).
@@ -130,22 +130,12 @@ pub(crate) async fn accept(
     let Json(accept) = body.map_err(invalid_body)?;
     let peer = peer.map(|Extension(ConnectInfo(addr))| addr);
     let limits = address_limit(&client_address(peer, &headers, &app.auth.trusted_proxies));
-    if let Some(wait) = app.auth.paused(&limits) {
-        return Err(rate_limited(wait));
-    }
-    let user = {
-        let _permit = app
-            .auth
-            .hashing
-            .acquire()
-            .await
-            .expect("sémaphore jamais fermé");
-        app.db
-            .accept_invite(&token, &accept.username, &accept.password)
-            .await?
-    };
+    let (username, password) = (accept.username, accept.password);
+    let user = limited(&app, limits.to_vec(), move |app| async move {
+        app.db.accept_invite(&token, &username, &password).await
+    })
+    .await?;
     let Some(user) = user else {
-        app.auth.failed(&limits);
         return Err(invalid());
     };
     sign_in(&app, &headers, user, accept.client).await

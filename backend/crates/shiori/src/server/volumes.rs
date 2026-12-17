@@ -26,6 +26,7 @@ pub(super) async fn volume(
         .ok_or_else(|| ApiError::not_found("tome"))
 }
 
+/// Modifie les métadonnées d'un tome, comme [`super::series::patch_series`].
 pub(super) async fn patch_volume(
     _: Admin,
     State(app): State<Arc<App>>,
