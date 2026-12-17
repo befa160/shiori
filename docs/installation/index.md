@@ -1,17 +1,17 @@
-# Démarrage rapide
+# Quick start
 
-Shiori est un seul programme : il lit vos dossiers de mangas, BD et webtoons et les sert à une application web. Deux façons de l'installer :
+Shiori is a single program: it reads your folders of manga, comics and webtoons and serves them to a web app. Two ways to install it:
 
-- **[Docker](#avec-docker)** : le plus simple sur un NAS, un serveur ou un Raspberry Pi.
-- **[Le programme seul](#avec-le-programme-seul)** : Linux, Windows ou macOS, sans rien d'autre à installer.
+- **[Docker](#with-docker)**: the simplest on a NAS, a server or a Raspberry Pi.
+- **[The standalone program](#with-the-standalone-program)**: Linux, Windows or macOS, with nothing else to install.
 
-Par défaut, Shiori n'est joignable que depuis l'appareil où il tourne ; pour l'ouvrir à votre réseau ou à Internet, voir [Réseau et HTTPS](/installation/network).
+By default, Shiori can only be reached from the device it runs on; to open it to your network or the Internet, see [Network and HTTPS](/installation/network).
 
-## Avec Docker
+## With Docker
 
-Il faut Docker et Docker Compose ([installer Docker](https://docs.docker.com/get-started/get-docker/)).
+You need Docker and Docker Compose ([install Docker](https://docs.docker.com/get-started/get-docker/)).
 
-1. Créez un dossier `shiori` et placez-y ce `compose.yaml` (le même que dans [le dépôt](https://github.com/befa160/shiori/blob/main/compose.yaml)) :
+1. Create a `shiori` folder and put this `compose.yaml` in it (the same as in [the repository](https://github.com/befa160/shiori/blob/main/compose.yaml)):
 
    ```yaml
    services:
@@ -19,89 +19,89 @@ Il faut Docker et Docker Compose ([installer Docker](https://docs.docker.com/get
        image: ghcr.io/befa160/shiori:latest
        restart: unless-stopped
        ports:
-         - "127.0.0.1:7878:7878"   # « 7878:7878 » pour le réseau local
+         - "127.0.0.1:7878:7878"   # "7878:7878" for the local network
        environment:
          SHIORI_ALLOWED_HOSTS: localhost
        volumes:
-         - shiori-data:/data     # base, sauvegardes dans /data/backups
-         - shiori-cache:/cache   # pages redimensionnées, se reconstruit
-         - /srv/mangas:/bibliotheques/mangas:ro
+         - shiori-data:/data     # database, backups in /data/backups
+         - shiori-cache:/cache   # resized pages, rebuilt on its own
+         - /srv/manga:/libraries/manga:ro
 
    volumes:
      shiori-data:
      shiori-cache:
    ```
 
-   Remplacez `/srv/mangas` par le vrai dossier. La partie de droite (`/bibliotheques/mangas`) est le chemin vu par Shiori : c'est celui que vous donnerez dans l'interface. `:ro` le rend en lecture seule. Ajoutez une ligne par dossier (BD, webtoons…).
+   Replace `/srv/manga` with the real folder. The right-hand part (`/libraries/manga`) is the path seen by Shiori: it is the one you will give in the interface. `:ro` makes it read-only. Add one line per folder (comics, webtoons…).
 
-2. Lancez Shiori :
+2. Start Shiori:
 
    ```bash
    docker compose up -d
    ```
 
-3. Ouvrez <http://localhost:7878> et passez aux [premiers pas](#premiers-pas).
+3. Open <http://localhost:7878> and go to [first steps](#first-steps).
 
-L'image (`distroless`, amd64 et arm64) tourne sans droits d'administrateur. Elle se vérifie elle-même toutes les 30 secondes (`shiori health`) : `docker ps` affiche `healthy`, ou `unhealthy` après trois échecs. Docker ne redémarre pas seul un conteneur `unhealthy` (`restart:` ne joue qu'à l'arrêt du programme) : un outil comme [autoheal](https://github.com/willfarrell/docker-autoheal), Swarm ou Kubernetes s'en charge. Gardez les **volumes nommés** : un dossier de l'hôte créé par Docker appartient à root, et Shiori ne pourrait pas y écrire.
+The image (`distroless`, amd64 and arm64) runs without administrator rights. It checks itself every 30 seconds (`shiori health`): `docker ps` shows `healthy`, or `unhealthy` after three failures. Docker does not restart an `unhealthy` container by itself (`restart:` only acts when the program stops): a tool such as [autoheal](https://github.com/willfarrell/docker-autoheal), Swarm or Kubernetes does. Keep the **named volumes**: a host folder created by Docker belongs to root, and Shiori could not write to it.
 
-## Avec le programme seul
+## With the standalone program
 
-1. Sur la page [Releases](https://github.com/befa160/shiori/releases), téléchargez l'archive de votre système :
+1. On the [Releases](https://github.com/befa160/shiori/releases) page, download the archive for your system:
 
-   | Système | Fichier |
+   | System | File |
    |---|---|
    | Linux (PC) | `shiori-<version>-x86_64-unknown-linux-musl.tar.gz` |
-   | Linux (Raspberry Pi 4/5, ARM 64 bits) | `shiori-<version>-aarch64-unknown-linux-musl.tar.gz` |
+   | Linux (Raspberry Pi 4/5, 64-bit ARM) | `shiori-<version>-aarch64-unknown-linux-musl.tar.gz` |
    | Windows | `shiori-<version>-x86_64-pc-windows-msvc.zip` |
    | macOS (Apple Silicon) | `shiori-<version>-aarch64-apple-darwin.tar.gz` |
 
-   Le fichier macOS peut arriver après les autres, ou manquer à une version : prenez alors la précédente.
+   The macOS file may arrive after the others, or be missing from a version: take the previous one in that case.
 
-   Facultatif : comparez son empreinte avec le fichier `SHA256SUMS` (`sha256sum -c SHA256SUMS --ignore-missing` sous Linux), ou vérifiez qu'elle a bien été construite par ce dépôt avec la [CLI GitHub](https://cli.github.com/) : `gh attestation verify <archive> -R befa160/shiori` (`oci://ghcr.io/befa160/shiori:<version>` pour l'image Docker). Possible à partir de la 1.0.
+   Optional: check its fingerprint against the `SHA256SUMS` file (`sha256sum -c SHA256SUMS --ignore-missing` on Linux), or check that it was built by this repository with the [GitHub CLI](https://cli.github.com/): `gh attestation verify <archive> -R befa160/shiori` (`oci://ghcr.io/befa160/shiori:<version>` for the Docker image). Available from 1.0.
 
-2. Décompressez l'archive, puis lancez Shiori :
-   - **Windows** : double-cliquez sur `shiori.exe`. Au premier lancement, Windows peut afficher « Windows a protégé votre ordinateur » : **Informations complémentaires**, puis **Exécuter quand même**. Shiori ouvre son interface dans votre navigateur ; la fenêtre noire reste ouverte tant qu'il tourne (la fermer l'arrête). Interface fermée par erreur ? Double-cliquez de nouveau : il la rouvre.
-   - **Linux** : `./shiori` dans un terminal (ou un double-clic) ; l'interface s'ouvre dans le navigateur.
-   - **macOS** : le programme n'est pas signé par Apple. Une seule fois, dans un terminal : `xattr -d com.apple.quarantine shiori`, puis `./shiori`.
+2. Unpack the archive, then start Shiori:
+   - **Windows**: double-click `shiori.exe`. On first launch Windows may show "Windows protected your PC": **More info**, then **Run anyway**. Shiori opens its interface in your browser; the black window stays open while it runs (closing it stops Shiori). Closed the interface by mistake? Double-click again: it reopens it.
+   - **Linux**: `./shiori` in a terminal (or a double-click); the interface opens in the browser.
+   - **macOS**: the program is not signed by Apple. Once, in a terminal: `xattr -d com.apple.quarantine shiori`, then `./shiori`.
 
-3. Sinon, ouvrez <http://localhost:7878>.
+3. Otherwise, open <http://localhost:7878>.
 
-Sans option, Shiori garde ses données dans le dossier habituel de votre système :
+Without options, Shiori keeps its data in your system's usual folder:
 
-| Système | Base (à sauvegarder) | Cache (se reconstruit) |
+| System | Database (back it up) | Cache (rebuilt on its own) |
 |---|---|---|
 | Linux | `~/.local/share/shiori/` | `~/.cache/shiori/` |
 | Windows | `%APPDATA%\shiori\data\` | `%LOCALAPPDATA%\shiori\cache\` |
 | macOS | `~/Library/Application Support/shiori/` | `~/Library/Caches/shiori/` |
 
-Leur emplacement exact s'affiche au démarrage et dans **Administration → Données**. Pour les déplacer : [configuration](/installation/configuration).
+Their exact location is shown at startup and in **Administration → Data**. To move them: [configuration](/installation/configuration).
 
-## Premiers pas
+## First steps
 
-![Page d'installation : jeton d'installation, nom et mot de passe du compte administrateur](/screens/fr/ecran_installation.jpg)
+![Setup page: setup token, name and password of the administrator account](/screens/en/ecran_installation.jpg)
 
-1. **Créez le compte administrateur.** Au premier lancement, l'interface affiche la page **Installation** : un nom de compte, un mot de passe (8 caractères au moins) et le **jeton d'installation**, affiché au démarrage dans la fenêtre de Shiori ou dans `docker compose logs shiori`. Il change à chaque lancement. Sans interface : `shiori user add <nom> --admin` (Docker : `docker compose exec shiori shiori user add <nom> --admin`) donne un mot de passe provisoire.
-2. **Administration → Ajouter une bibliothèque** : un nom, le chemin complet du dossier (avec Docker : le chemin de droite, par exemple `/bibliotheques/mangas`) et son type (manga, BD ou webtoon).
-3. Le **scan** démarre tout seul ; son avancement s'affiche dans l'administration. Un premier scan lit chaque fichier en entier : comptez quelques minutes pour une grande bibliothèque. Ensuite, la [surveillance des dossiers](/guide/scans#surveillance-des-dossiers) scanne seule ce qui change.
-4. Vos séries apparaissent sur l'accueil. Rangez vos fichiers **un dossier par série** : voir [Ranger ses fichiers](/guide/libraries#ranger-ses-fichiers).
-5. **Créez les comptes de la famille** dans **Administration → Comptes** ([comptes](/guide/accounts)).
+1. **Create the administrator account.** On first launch, the interface shows the **Setup** page: an account name, a password (8 characters at least) and the **setup token**, printed at startup in Shiori's window or in `docker compose logs shiori`. It changes at every launch. Without the interface: `shiori user add <name> --admin` (Docker: `docker compose exec shiori shiori user add <name> --admin`) gives a temporary password.
+2. **Administration → Add a library**: a name, the full path of the folder (with Docker: the right-hand path, for example `/libraries/manga`) and its type (manga, comics or webtoon).
+3. The **scan** starts on its own; its progress shows in the administration. A first scan reads every file in full: allow a few minutes for a large library. Afterwards, [folder watching](/guide/scans#folder-watching) scans what changes on its own.
+4. Your series appear on the home page. Store your files **one folder per series**: see [Organizing your files](/guide/libraries#organizing-your-files).
+5. **Create your family's accounts** in **Administration → Accounts** ([accounts](/guide/accounts)).
 
-Facultatif : **Administration → Métadonnées web** complète vos séries avec AniList, MangaDex, Wikipédia, MangaUpdates et Comic Vine (clé gratuite à créer pour cette dernière ; désactivé par défaut ; seul le titre des séries est envoyé).
+Optional: **Administration → Web metadata** completes your series from AniList, MangaDex, Wikipedia, MangaUpdates and Comic Vine (free key to create for the latter; off by default; only series titles are sent).
 
-## Mettre à jour
+## Updating
 
-La base se met à jour toute seule au lancement de la nouvelle version ; si son format change, Shiori la sauvegarde d'abord.
+The database updates itself when the new version starts; if its format changes, Shiori backs it up first.
 
-- **Docker** : `docker compose pull && docker compose up -d`.
-- **Programme seul** : arrêtez Shiori, remplacez le programme par celui de la nouvelle archive, relancez-le.
+- **Docker**: `docker compose pull && docker compose up -d`.
+- **Standalone program**: stop Shiori, replace the program with the one from the new archive, start it again.
 
-### Ce qu'une mise à jour garantit (à partir de la 1.0)
+### What an update guarantees (from 1.0)
 
-Les numéros de version suivent `majeure.mineure.correctif`. D'une version 1.x à une autre :
+Version numbers follow `major.minor.patch`. From one 1.x version to another:
 
-- **La base est gardée** : son format évolue par des migrations sans perte, et Shiori la sauvegarde avant chacune. Revenir à une version plus ancienne n'est pas prévu : restaurez la sauvegarde `shiori-avant-…` faite avant la mise à jour.
-- **Les identifiants des tomes et des pages ne changent pas** : progression, liens enregistrés, tomes téléchargés et caches restent valables. Un fichier modifié reçoit de nouveaux identifiants, comme toujours.
-- **L'API `/api` ne fait que s'enrichir** : nouvelles routes, nouveaux champs dans les réponses, nouveaux codes d'erreur. Rien n'est retiré ni renommé, et un champ ne change pas de sens. Un client doit donc ignorer les champs qu'il ne connaît pas.
-- **Les options de lancement et les variables d'environnement restent valables.**
+- **The database is kept**: its format changes through lossless migrations, and Shiori backs it up before each one. Going back to an older version is not supported: restore the `shiori-avant-…` backup made before the update.
+- **Volume and page IDs do not change**: progress, saved links, downloaded volumes and caches stay valid. A modified file gets new IDs, as always.
+- **The `/api` API only grows**: new routes, new fields in responses, new error codes. Nothing is removed or renamed, and a field does not change meaning. A client must therefore ignore fields it does not know.
+- **Command-line options and environment variables stay valid.**
 
-Toute rupture de l'une de ces promesses attend une version **majeure** (2.0), annoncée dans les notes de version. Les préversions (`1.0.0-rc.1`) servent à l'essai : elles ne promettent rien et ne deviennent jamais `latest`.
+Breaking any of these promises waits for a **major** version (2.0), announced in the release notes. Pre-releases (`1.0.0-rc.1`) are for testing: they promise nothing and never become `latest`.

@@ -65,7 +65,7 @@ describe('santé des bibliothèques', () => {
     const region = within(await main().findByRole('region', { name: 'À réparer' }))
     expect(region.getByRole('link', { name: 'Que veulent dire ces problèmes ? (nouvel onglet)' })).toHaveAttribute(
       'href',
-      'https://befa160.github.io/shiori/guide/diagnostics',
+      'https://befa160.github.io/shiori/fr/guide/diagnostics',
     )
     const first = (await region.findByText('A T01.cbz')).closest('li') as HTMLElement
     expect(within(first).getByText('Erreur')).toHaveClass('text-destructive')

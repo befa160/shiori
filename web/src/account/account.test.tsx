@@ -59,7 +59,7 @@ describe('page du compte', () => {
     expect(main.getByText(/Lecteur/)).toBeInTheDocument()
     expect(main.queryByRole('link', { name: 'Administration' })).toBeNull()
     // Sur mobile, pas de barre latérale : la documentation est ici.
-    expect(main.getByRole('link', { name: 'Documentation (nouvel onglet)' })).toHaveAttribute('href', 'https://befa160.github.io/shiori/')
+    expect(main.getByRole('link', { name: 'Documentation (nouvel onglet)' })).toHaveAttribute('href', 'https://befa160.github.io/shiori/fr/')
   })
 
   it('liste les appareils et en déconnecte un autre que celui-ci', async () => {

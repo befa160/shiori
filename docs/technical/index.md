@@ -1,90 +1,83 @@
-# Vue d'ensemble
+# Overview
 
-Comment Shiori est construit, pour qui veut le maintenir ou y contribuer. Les décisions et leur historique sont dans [ROADMAP.md](https://github.com/befa160/shiori/blob/main/ROADMAP.md), les règles de travail dans [CLAUDE.md](https://github.com/befa160/shiori/blob/main/CLAUDE.md), l'interface dans [DESIGN_SYSTEM.md](https://github.com/befa160/shiori/blob/main/DESIGN_SYSTEM.md).
+How Shiori is built, for whoever wants to maintain it or contribute. Decisions and their history are in [ROADMAP.md](https://github.com/befa160/shiori/blob/main/ROADMAP.md), working rules in [CLAUDE.md](https://github.com/befa160/shiori/blob/main/CLAUDE.md), the interface in [DESIGN_SYSTEM.md](https://github.com/befa160/shiori/blob/main/DESIGN_SYSTEM.md) (in French).
 
-## Un seul binaire
+## A single binary
 
-Le binaire Rust `shiori` a quatre commandes :
+The `shiori` Rust binary has four commands:
 
-- `shiori serve` (ou `shiori` sans argument) : serveur HTTP qui sert l'API JSON sous `/api` et l'application web (React) intégrée au binaire ;
-- `shiori scan <chemins>` : scan d'intégrité en ligne de commande, avec ou sans base ;
-- `shiori user …` : comptes, sans passer par le serveur ;
-- `shiori backup` : sauvegarde de la base.
+- `shiori serve` (or `shiori` without arguments): HTTP server that serves the JSON API under `/api` and the web app (React) embedded in the binary;
+- `shiori scan <paths>`: command-line integrity scan, with or without a database;
+- `shiori user …`: accounts, without going through the server;
+- `shiori backup`: database backup.
 
-```
-fichiers CBZ / CBR / PDF ──scan──▶ SQLite ──API JSON / images──▶ application web (PWA)
-   (jamais modifiés)          (vérité)    (axum)                (React, service worker)
-       ▲                                                           │
-       └── surveillance des dossiers (notify) ─ scan ciblé         └── tomes hors ligne
-```
-
-Le scan est la seule source de vérité sur les pages : l'API et le lecteur ne font que relire ce qu'il a établi.
+The scan is the only source of truth about pages: the API and the reader only read back what it established.
 
 ```mermaid
 flowchart LR
-  F[("Fichiers CBZ / CBR / PDF<br/>(lecture seule)")]
-  W["Surveillance<br/>(notify)"]
-  J["Job de scan<br/>(une passe à la fois)"]
+  F[("CBZ / CBR / PDF files<br/>(read-only)")]
+  W["Watching<br/>(notify)"]
+  J["Scan job<br/>(one pass at a time)"]
   DB[("SQLite<br/>shiori.db")]
-  API["API JSON<br/>(axum)"]
-  R["Rendu AVIF / JPEG<br/>+ cache disque"]
-  M["AniList / MangaDex / Wikipédia /<br/>MangaUpdates / Comic Vine<br/>(si autorisés)"]
-  UI["Application web<br/>(React, PWA)"]
-  F -- événements --> W --> J
-  F -- lecture, CRC --> J --> DB
+  API["JSON API<br/>(axum)"]
+  R["AVIF / JPEG rendering<br/>+ disk cache"]
+  M["AniList / MangaDex / Wikipedia /<br/>MangaUpdates / Comic Vine<br/>(if allowed)"]
+  UI["Web app<br/>(React, PWA)"]
+  F -- events --> W --> J
+  F -- reading, CRC --> J --> DB
   DB --> API --> UI
-  F -- page par index --> R --> API
-  M -- titre seul envoyé --> DB
+  F -- page by index --> R --> API
+  M -- only the title is sent --> DB
 ```
 
-## Principes et invariants
+## Principles and invariants
 
-- **Identité d'un tome** : BLAKE3 du contenu complet du fichier (`VolumeId`, `shiori-core/src/id.rs`). Renommer ou déplacer ne change rien ; modifier le contenu crée un nouveau tome. Hash complet au premier passage, puis taille + date de modification pour détecter un changement (`--rehash` force la relecture).
-- **Identité d'une page** : `BLAKE3(volume_id ‖ 0x00 ‖ nom brut de l'entrée)`, tronqué à 128 bits (`PageId`), sur les octets bruts du nom dans l'archive (aucun décodage CP437 / UTF-8 ne peut changer un identifiant). Les deux formules sont figées par des tests `*_is_frozen` : les changer invaliderait toutes les adresses et toutes les progressions.
-- **Ordre des pages** : tri naturel des noms d'entrées (`alphanumeric-sort`), stocké en `ordinal` ; à valeur égale, `9` précède `09`. L'ordre dans l'archive ne compte jamais : le lecteur reçoit la liste ordonnée des `page_id`, et le serveur lit chaque page par l'index enregistré pour cet identifiant (test « invariant de lecture » de bout en bout).
-- **Adresses d'images immuables** : `/api/pages/{page_id}/image` répond avec `Cache-Control: immutable` et un ETag ; une page ne change jamais sous un même identifiant, donc aucun cache (navigateur, service worker, disque) n'a besoin d'être invalidé.
-- **Erreur visible** : une page absente ou illisible renvoie une erreur JSON avec un code stable ; l'interface affiche cette erreur à la place de la page, jamais une autre image. Le service worker ne garde que les réponses 200.
-- **Fichiers sources** : ouverts en lecture seule, jamais modifiés ni extraits en entier (sauf le cache borné des RAR solides).
-- **Portabilité** : Rust pur autant que possible (SQLite embarqué, `ring` pour TLS), aucune commande externe, chemins indépendants du séparateur ; CI sous Linux et Windows, macOS chaque semaine.
+- **Volume identity**: BLAKE3 of the file's full content (`VolumeId`, `shiori-core/src/id.rs`). Renaming or moving changes nothing; changing the content creates a new volume. Full hash on the first pass, then size + modification date to detect a change (`--rehash` forces a reread).
+- **Page identity**: `BLAKE3(volume_id ‖ 0x00 ‖ raw entry name)`, truncated to 128 bits (`PageId`), on the raw bytes of the name in the archive (no CP437 / UTF-8 decoding can change an identifier). Both formulas are frozen by `*_is_frozen` tests: changing them would invalidate every address and every progress.
+- **Page order**: natural sort of entry names (`alphanumeric-sort`), stored as `ordinal`; on equal values, `9` comes before `09`. The order in the archive never counts: the reader gets the ordered list of `page_id`s, and the server reads each page by the index recorded for that identifier (end-to-end "reading invariant" test).
+- **Immutable image addresses**: `/api/pages/{page_id}/image` answers with `Cache-Control: immutable` and an ETag; a page never changes under the same identifier, so no cache (browser, service worker, disk) ever needs invalidating.
+- **Visible error**: a missing or unreadable page returns a JSON error with a stable code; the interface shows that error in place of the page, never another image. The service worker only keeps 200 responses.
+- **Source files**: opened read-only, never modified nor fully extracted (except the bounded cache of solid RARs).
+- **Portability**: pure Rust as much as possible (embedded SQLite, `ring` for TLS), no external command, separator-independent paths; CI on Linux and Windows, macOS weekly.
 
-## Le dépôt
+## The repository
 
 ```
-backend/                   workspace cargo (toolchain stable, rust-toolchain.toml)
-  crates/shiori-core/      archives (CBZ, CBR, PDF), identités, parseur de noms, scan d'intégrité,
-                           ComicInfo / index.json / Info des PDF (sans base ni async)
-  crates/shiori-db/        base SQLite (sqlx) : scans, bibliothèques, séries, progression, comptes,
-                           réglages, métadonnées et leur fusion, santé ; migrations dans migrations/
-  crates/shiori-meta/      clients AniList, MangaDex, Wikipédia, MangaUpdates et Comic Vine (ureq + rustls), débit limité
-  crates/shiori-testkit/   fixtures générées par du code (archives, images, cas tordus)
-  crates/shiori/           le binaire : CLI, serveur axum, job de scan, surveillance des dossiers,
-                           rendu des images, cache disque, métadonnées web, front embarqué
+backend/                   cargo workspace (stable toolchain, rust-toolchain.toml)
+  crates/shiori-core/      archives (CBZ, CBR, PDF), identities, name parser, integrity scan,
+                           ComicInfo / index.json / PDF Info (no database, no async)
+  crates/shiori-db/        SQLite database (sqlx): scans, libraries, series, progress, accounts,
+                           settings, metadata and merging, health; migrations in migrations/
+  crates/shiori-meta/      AniList, MangaDex, Wikipedia, MangaUpdates and Comic Vine clients (ureq + rustls), rate-limited
+  crates/shiori-testkit/   fixtures generated by code (archives, images, tricky cases)
+  crates/shiori/           the binary: CLI, axum server, scan job, folder watching,
+                           image rendering, disk cache, web metadata, embedded front end
 web/                       React 19 + TypeScript + Vite + Tailwind + shadcn/ui
-  src/api/                 client et types de l'API, requêtes TanStack Query
-  src/reader/              lecteur (pages, doubles pages, webtoon virtualisé, gestes, progression)
-  src/library/ src/browse/ accueil, grilles, page série, modification, identification
-  src/admin/               bibliothèques, santé, scans et journaux, comptes, métadonnées, données
-  src/offline/             tomes téléchargés et progression hors ligne
-  src/i18n/                catalogues fr.ts (source) et en.ts (typé sur le français)
+  src/api/                 API client and types, TanStack Query requests
+  src/reader/              reader (pages, double pages, virtualized webtoon, gestures, progress)
+  src/library/ src/browse/ home, grids, series page, editing, identification
+  src/admin/               libraries, health, scans and logs, accounts, metadata, data
+  src/offline/             downloaded volumes and offline progress
+  src/i18n/                fr.ts (source) and en.ts (typed on the French one) catalogs
   public/sw.js             service worker
-  e2e/                     tests Playwright contre un vrai `shiori serve`
-docs/                      cette documentation (VitePress)
+  e2e/                     Playwright tests against a real `shiori serve`
+docs/                      this documentation (VitePress)
 ```
 
-## Choix de dépendances
+## Dependency choices
 
-| Besoin | Choix | Pourquoi |
+| Need | Choice | Why |
 |---|---|---|
-| Serveur HTTP | axum, tokio, tower-http | standard de fait en Rust, léger, compression intégrée |
-| Base | SQLite via sqlx (`sqlite-bundled`) | un fichier, rien à installer, requêtes vérifiées, migrations |
-| ZIP | zip | zip64, accès direct par l'annuaire central |
-| RAR | rars | Rust pur, RAR 4 et 5, solide compris (jamais `unrar`, non libre) |
-| PDF | hayro-interpret (`embed-fonts`) | Rust pur, analyse paresseuse, décodeurs JPEG 2000, JBIG2, CCITT inclus |
-| Hash | blake3 (`pure`) | rapide, sans code C |
-| Images | image, ravif, imagesize | décodage et encodage AVIF / JPEG en Rust pur, dimensions sans décoder |
-| Surveillance | notify | inotify, ReadDirectoryChangesW, FSEvents derrière une seule API |
-| HTTP sortant | ureq + rustls (`ring`) | client synchrone simple, TLS sans OpenSSL |
-| Mots de passe, TOTP | argon2, totp-rs, qrcode | Rust pur, QR en SVG sans image |
-| Front embarqué | rust-embed | un seul binaire |
-| Interface | React, Tailwind, shadcn/ui, TanStack Query | composants accessibles (Radix), état serveur simple |
-| Documentation | VitePress | Markdown, recherche locale, deux langues |
+| HTTP server | axum, tokio, tower-http | de facto Rust standard, light, built-in compression |
+| Database | SQLite via sqlx (`sqlite-bundled`) | one file, nothing to install, checked queries, migrations |
+| ZIP | zip | zip64, direct access through the central directory |
+| RAR | rars | pure Rust, RAR 4 and 5, solid included (never `unrar`, non-free) |
+| PDF | hayro-interpret (`embed-fonts`) | pure Rust, lazy parsing, JPEG 2000, JBIG2, CCITT decoders included |
+| Hash | blake3 (`pure`) | fast, no C code |
+| Images | image, ravif, imagesize | AVIF / JPEG decoding and encoding in pure Rust, dimensions without decoding |
+| Watching | notify | inotify, ReadDirectoryChangesW, FSEvents behind one API |
+| Outgoing HTTP | ureq + rustls (`ring`) | simple synchronous client, TLS without OpenSSL |
+| Passwords, TOTP | argon2, totp-rs, qrcode | pure Rust, SVG QR without images |
+| Embedded front end | rust-embed | a single binary |
+| Interface | React, Tailwind, shadcn/ui, TanStack Query | accessible components (Radix), simple server state |
+| Documentation | VitePress | Markdown, local search, two languages |

@@ -1,8 +1,8 @@
-# Compte
+# Account
 
-Le compte connecté. Ces routes sont refusées aux jetons d'API.
+The signed-in account. These routes are refused to API tokens.
 
-## Compte et préférences
+## Account and preferences
 
 ### `GET /api/me`
 
@@ -15,11 +15,11 @@ Le compte connecté. Ces routes sont refusées aux jetons d'API.
 }
 ```
 
-Une préférence `null` suit le défaut de l'instance ([réglages](/api/settings)).
+A `null` preference follows the instance default ([settings](/api/settings)).
 
 ### `PUT /api/me`
 
-Préférences du compte, mise à jour partielle : `language` (`fr`, `en`), `theme` (`system`, `dark`, `light`, `oled`, `sepia`), `page_turn` (`reading`, `ltr`, `rtl`) ; `null` revient au défaut de l'instance. **Réponse 200** : comme `GET /api/me`.
+Account preferences, partial update: `language` (`fr`, `en`), `theme` (`system`, `dark`, `light`, `oled`, `sepia`), `page_turn` (`reading`, `ltr`, `rtl`); `null` goes back to the instance default. **Response 200**: like `GET /api/me`.
 
 ### `POST /api/me/password`
 
@@ -27,9 +27,9 @@ Préférences du compte, mise à jour partielle : `language` (`fr`, `en`), `them
 { "current": "…", "new": "…" }
 ```
 
-**Réponse 204**. Ferme les sessions des autres appareils et lève l'obligation de changer un mot de passe provisoire. **Erreurs** : 403 `wrong_password`, 400 `weak_password`.
+**Response 204**. Closes the sessions of the other devices and lifts the obligation to change a temporary password. **Errors**: 403 `wrong_password`, 400 `weak_password`.
 
-## Appareils
+## Devices
 
 ### `GET /api/me/sessions`
 
@@ -39,15 +39,15 @@ Préférences du compte, mise à jour partielle : `language` (`fr`, `en`), `them
 
 ### `DELETE /api/me/sessions/{id}`
 
-Déconnecte un appareil. **Réponse 204**, 404 si la session n'est pas à ce compte.
+Signs out a device. **Response 204**, 404 if the session does not belong to this account.
 
-## Statistiques de lecture
+## Reading statistics
 
 ### `GET /api/me/stats`
 
-Statistiques du compte de la session, jamais celles d'un autre compte. Refusé aux jetons d'API.
+Statistics of the session account, never those of another account. Refused to API tokens.
 
-Paramètres : `days` (période en jours, aujourd'hui compris : 84 par défaut, de 1 à 366), `utc_offset` (fuseau de l'appareil en minutes à l'est d'UTC, qui fixe « aujourd'hui » ; UTC par défaut).
+Parameters: `days` (period in days, today included: 84 by default, from 1 to 366), `utc_offset` (device time zone in minutes east of UTC, which sets “today”; UTC by default).
 
 ```json
 {
@@ -57,25 +57,25 @@ Paramètres : `days` (période en jours, aujourd'hui compris : 84 par défaut, d
 }
 ```
 
-`days` : jours lus de la période, du plus ancien au plus récent ; un jour sans lecture est absent. `pages` : pages avancées (un saut de plus de 50 pages d'un coup ne compte pas, sauf une lecture hors ligne) ; `seconds` : temps estimé, sans les pauses de 5 minutes et plus ; `finished` : tomes dont la dernière page a été atteinte. `total` : depuis le début ; avant la 1.1, seuls les tomes terminés sont connus. `series_finished` : séries visibles dont tous les tomes lisibles sont lus. **Erreur** : 400 `invalid_query`.
+`days`: days read in the period, oldest first; a day without reading is missing. `pages`: pages moved forward (a jump of more than 50 pages at once does not count, except reading done offline); `seconds`: estimated time, without breaks of 5 minutes or more; `finished`: volumes whose last page was reached. `total`: since the start; before 1.1, only finished volumes are known. `series_finished`: visible series whose readable volumes are all read. **Error**: 400 `invalid_query`.
 
-## Double authentification
+## Two-factor authentication
 
 ### `POST /api/me/totp`
 
-Commence l'activation.
+Starts enrollment.
 
 ```json
 { "password": "…" }
 ```
 
-**Réponse 200** : le secret (à saisir à la main), l'adresse `otpauth://` et un QR code en SVG.
+**Response 200**: the secret (to type by hand), the `otpauth://` address and an SVG QR code.
 
 ```json
 { "secret": "JBSWY3DPEHPK3PXP…", "uri": "otpauth://totp/Shiori:lea?secret=…&issuer=Shiori", "qr_svg": "<svg …>" }
 ```
 
-**Erreurs** : 403 `wrong_password`, 409 `totp_enabled`.
+**Errors**: 403 `wrong_password`, 409 `totp_enabled`.
 
 ### `POST /api/me/totp/confirm`
 
@@ -83,13 +83,13 @@ Commence l'activation.
 { "code": "123456" }
 ```
 
-**Réponse 200** : 10 codes de secours, montrés une seule fois.
+**Response 200**: 10 recovery codes, shown only once.
 
 ```json
 { "recovery_codes": ["k3f9-2hq8", "…"] }
 ```
 
-**Erreurs** : 400 `invalid_code`, 409 `totp_not_started`.
+**Errors**: 400 `invalid_code`, 409 `totp_not_started`.
 
 ### `DELETE /api/me/totp`
 
@@ -97,32 +97,32 @@ Commence l'activation.
 { "password": "…", "code": "123456" }
 ```
 
-**Réponse 204**. **Erreurs** : 403 `wrong_password`, 403 `invalid_code`, 409 `totp_disabled`.
+**Response 204**. **Errors**: 403 `wrong_password`, 403 `invalid_code`, 409 `totp_disabled`.
 
-## Jetons d'API
+## API tokens
 
-Un jeton permet à un autre logiciel de lire les bibliothèques du compte et d'enregistrer sa progression, sans le mot de passe.
+A token lets another program read the account's libraries and save its progress, without the password.
 
 ### `GET /api/me/tokens`
 
 ```json
-[{ "id": 3, "name": "Liseuse", "prefix": "shiori_t_8f2a1c3d", "created_at": "…", "last_used_at": "…", "expires_at": null }]
+[{ "id": 3, "name": "E-reader", "prefix": "shiori_t_8f2a1c3d", "created_at": "…", "last_used_at": "…", "expires_at": null }]
 ```
 
 ### `POST /api/me/tokens`
 
 ```json
-{ "name": "Liseuse", "expires_in_days": 90, "password": "…" }
+{ "name": "E-reader", "expires_in_days": 90, "password": "…" }
 ```
 
-`expires_in_days` : facultatif (sans expiration si absent). `password` : le mot de passe du compte, exigé (un jeton survit au changement de mot de passe : une session volée ne doit pas pouvoir en créer un). **Réponse 201** : le jeton, avec son secret en clair, rendu **une seule fois**.
+`expires_in_days`: optional (no expiry if missing). `password`: the account password, required (a token outlives a password change: a stolen session must not be able to create one). **Response 201**: the token, with its secret in clear, returned **only once**.
 
 ```json
-{ "id": 3, "name": "Liseuse", "prefix": "shiori_t_8f2a1c3d", "created_at": "…", "last_used_at": null, "expires_at": "…", "token": "shiori_t_8f2a1c3d…" }
+{ "id": 3, "name": "E-reader", "prefix": "shiori_t_8f2a1c3d", "created_at": "…", "last_used_at": null, "expires_at": "…", "token": "shiori_t_8f2a1c3d…" }
 ```
 
-**Erreurs** : 400 `invalid_token_name` (1 à 64 caractères), 403 `wrong_password`, 429 `rate_limited`.
+**Errors**: 400 `invalid_token_name` (1 to 64 characters), 403 `wrong_password`, 429 `rate_limited`.
 
 ### `DELETE /api/me/tokens/{id}`
 
-Révoque un jeton. **Réponse 204**.
+Revokes a token. **Response 204**.

@@ -120,7 +120,7 @@ describe('tomes téléchargés, dans l’interface', () => {
     renderAt('/downloads')
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('Lecture hors ligne indisponible ici')
-    expect(within(alert).getByRole('link', { name: /Voir la documentation/ })).toHaveAttribute('href', 'https://befa160.github.io/shiori/guide/reading#lire-hors-ligne')
+    expect(within(alert).getByRole('link', { name: /Voir la documentation/ })).toHaveAttribute('href', 'https://befa160.github.io/shiori/fr/guide/reading#lire-hors-ligne')
   })
 
   it('nomme les tomes téléchargés dans la langue affichée, même changée depuis', async () => {

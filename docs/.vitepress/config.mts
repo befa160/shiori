@@ -2,7 +2,7 @@ import { defineConfig, type DefaultTheme } from 'vitepress'
 
 const repo = 'https://github.com/befa160/shiori'
 
-/** Barre latérale d'une langue ; `p` : préfixe (`''` pour le français, `/en` pour l'anglais). */
+/** Barre latérale d'une langue ; `p` : préfixe (`''` pour l'anglais, `/fr` pour le français). */
 function sidebar(p: string, t: Record<string, string>): DefaultTheme.Sidebar {
   const guide = [
     { text: t.guide, items: [
@@ -64,6 +64,16 @@ function sidebar(p: string, t: Record<string, string>): DefaultTheme.Sidebar {
   }
 }
 
+const site = 'https://befa160.github.io/shiori/'
+const titles = {
+  fr: 'Shiori — lecteur manga, BD et webtoon auto-hébergé en Rust',
+  en: 'Shiori — self-hosted manga, comic and webtoon reader in Rust',
+}
+const descriptions = {
+  fr: 'Lecteur manga, BD et webtoon auto-hébergé en Rust : CBZ, CBR, PDF, PWA hors ligne, multi-comptes, métadonnées AniList et MangaDex. Alternative à Kavita.',
+  en: 'Self-hosted manga, comic and webtoon reader in Rust: CBZ, CBR, PDF, offline PWA, multi-user, AniList and MangaDex metadata. A Kavita alternative.',
+}
+
 const fr = {
   guide: 'Guide', firstSteps: 'Premiers pas', libraries: 'Bibliothèques', reading: 'Lire', metadata: 'Métadonnées',
   scans: 'Scans, surveillance, santé', diagnostics: 'Codes de diagnostic', accounts: 'Comptes et sécurité', settings: 'Réglages',
@@ -95,12 +105,37 @@ export default defineConfig({
   ignoreDeadLinks: 'localhostLinks',
   lastUpdated: true,
   // sitemap.xml, à déclarer dans la Search Console ; le chemin de `base` doit y être répété.
-  sitemap: { hostname: 'https://befa160.github.io/shiori/' },
+  sitemap: { hostname: site },
   head: [
     ['link', { rel: 'icon', type: 'image/svg+xml', href: '/shiori/favicon.svg' }],
     // Propriété du site dans la Search Console de Google : la retirer annule la validation.
+    // Les pages anglaises étaient sous /en/ jusqu'en 1.6.1 : une ancienne adresse mène à la même page.
+    ['script', {}, "if (location.pathname.startsWith('/shiori/en/')) location.replace(location.pathname.replace('/shiori/en/', '/shiori/') + location.hash)"],
     ['meta', { name: 'google-site-verification', content: 'PXc6BXKddfBGXGqFrraDuoJqUL5qbDnoPLSymlzTpaI' }],
   ],
+  // Adresse canonique et aperçu de partage (Open Graph, Twitter) de chaque page.
+  transformHead({ pageData, title, description }) {
+    if (pageData.isNotFound) return
+    const path = pageData.relativePath.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '')
+    const url = site + path
+    const french = path.startsWith('fr/')
+    return [
+      ['link', { rel: 'canonical', href: url }],
+      ['meta', { property: 'og:type', content: 'website' }],
+      ['meta', { property: 'og:site_name', content: 'Shiori' }],
+      ['meta', { property: 'og:title', content: title }],
+      ['meta', { property: 'og:description', content: description }],
+      ['meta', { property: 'og:url', content: url }],
+      ['meta', { property: 'og:image', content: `${site}og.png` }],
+      ['meta', { property: 'og:image:width', content: '1200' }],
+      ['meta', { property: 'og:image:height', content: '630' }],
+      ['meta', { property: 'og:locale', content: french ? 'fr_FR' : 'en_US' }],
+      ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
+      ['meta', { name: 'twitter:title', content: title }],
+      ['meta', { name: 'twitter:description', content: description }],
+      ['meta', { name: 'twitter:image', content: `${site}og.png` }],
+    ]
+  },
   markdown: {
     // ```mermaid → composant rendu dans le navigateur (theme/Mermaid.vue).
     config(md) {
@@ -113,13 +148,15 @@ export default defineConfig({
     },
   },
   themeConfig: {
+    // Le titre long des moteurs de recherche reste hors de la barre du haut.
+    siteTitle: 'Shiori',
     logo: { light: '/logo-light.svg', dark: '/logo.svg' },
     socialLinks: [{ icon: 'github', link: repo }],
     search: {
       provider: 'local',
       options: {
         locales: {
-          root: {
+          fr: {
             translations: {
               button: { buttonText: 'Rechercher', buttonAriaLabel: 'Rechercher' },
               modal: {
@@ -135,17 +172,40 @@ export default defineConfig({
   },
   locales: {
     root: {
-      label: 'Français',
-      lang: 'fr',
-      description: 'Lecteur manga, BD et webtoon auto-hébergé',
+      label: 'English',
+      lang: 'en',
+      // Titre complet sur l'accueil seulement ; les autres pages : « Page | Shiori ».
+      title: titles.en,
+      titleTemplate: 'Shiori',
+      description: descriptions.en,
       themeConfig: {
         nav: [
           { text: 'Guide', link: '/guide/' },
           { text: 'Installation', link: '/installation/' },
-          { text: 'Technique', link: '/technical/' },
+          { text: 'Technical', link: '/technical/' },
           { text: 'API', link: '/api/' },
         ],
-        sidebar: sidebar('', fr),
+        sidebar: sidebar('', en),
+        editLink: { pattern: `${repo}/edit/main/docs/:path`, text: 'Edit this page on GitHub' },
+        outline: { level: [2, 3] },
+        footer: { message: 'Released under the MIT license.', copyright: 'Shiori' },
+      },
+    },
+    fr: {
+      label: 'Français',
+      lang: 'fr',
+      link: '/fr/',
+      title: titles.fr,
+      titleTemplate: 'Shiori',
+      description: descriptions.fr,
+      themeConfig: {
+        nav: [
+          { text: 'Guide', link: '/fr/guide/' },
+          { text: 'Installation', link: '/fr/installation/' },
+          { text: 'Technique', link: '/fr/technical/' },
+          { text: 'API', link: '/fr/api/' },
+        ],
+        sidebar: sidebar('/fr', fr),
         editLink: { pattern: `${repo}/edit/main/docs/:path`, text: 'Modifier cette page sur GitHub' },
         docFooter: { prev: 'Page précédente', next: 'Page suivante' },
         outline: { label: 'Sur cette page', level: [2, 3] },
@@ -158,24 +218,6 @@ export default defineConfig({
         langMenuLabel: 'Langue',
         notFound: { title: 'Page introuvable', quote: "Cette page n'existe pas.", linkText: "Retour à l'accueil" },
         footer: { message: 'Publié sous licence MIT.', copyright: 'Shiori' },
-      },
-    },
-    en: {
-      label: 'English',
-      lang: 'en',
-      link: '/en/',
-      description: 'Self-hosted manga, comics and webtoon reader',
-      themeConfig: {
-        nav: [
-          { text: 'Guide', link: '/en/guide/' },
-          { text: 'Installation', link: '/en/installation/' },
-          { text: 'Technical', link: '/en/technical/' },
-          { text: 'API', link: '/en/api/' },
-        ],
-        sidebar: sidebar('/en', en),
-        editLink: { pattern: `${repo}/edit/main/docs/:path`, text: 'Edit this page on GitHub' },
-        outline: { level: [2, 3] },
-        footer: { message: 'Released under the MIT license.', copyright: 'Shiori' },
       },
     },
   },

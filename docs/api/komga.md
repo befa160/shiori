@@ -1,37 +1,37 @@
-# Compatibilité Komga (Mihon)
+# Komga compatibility (Mihon)
 
-Sous `/api/komga`, la partie de l'API REST de [Komga](https://komga.org/) que l'extension Komga de Mihon et son suivi utilisent. Guide : [lire dans Mihon](/guide/other-apps#lire-dans-mihon).
+Under `/api/komga`, the part of [Komga](https://komga.org/)'s REST API that Mihon's Komga extension and its tracker use. Guide: [reading in Mihon](/guide/other-apps#reading-in-mihon).
 
-::: warning Au mieux
-Ces routes suivent une extension tierce : elles sont hors de la [promesse de stabilité](/api/) et peuvent changer avec elle. Pour un autre logiciel, préférez le reste de l'API.
+::: warning Best effort
+These routes follow a third-party extension: they are outside the [stability promise](/api/) and may change with it. For other software, prefer the rest of the API.
 :::
 
-## Authentification
+## Authentication
 
-`X-API-Key` : un [jeton d'API](/api/account#jetons-d-api). Ni cookie ni `Authorization` ici, et cet en-tête n'ouvre rien d'autre. Sans jeton valide : 401 `unauthenticated`.
+`X-API-Key`: an [API token](/api/account#api-tokens). Neither the cookie nor `Authorization` works here, and this header opens nothing else. Without a valid token: 401 `unauthenticated`.
 
 ## Routes
 
-Préfixe `/api/komga`. Un tome est un « book », son identifiant est le hash du fichier.
+Prefix `/api/komga`. A volume is a "book", its identifier is the hash of the file.
 
-| Route | Contenu |
+| Route | Content |
 |---|---|
-| `GET /api/v1/libraries` | bibliothèques du compte |
-| `GET /api/v1/collections` | collections, en une page |
-| `GET /api/v1/genres` | genres et tags ensemble |
-| `GET /api/v1/authors` | auteurs, tous avec le rôle `author` |
-| `GET /api/v1/tags`, `GET /api/v1/publishers`, `GET /api/v1/readlists` | toujours vides |
-| `POST /api/v1/series/list` | séries, 50 par page ; `page` (à partir de 0), `sort` |
-| `GET /api/v1/series/{id}` | fiche d'une série |
-| `GET /api/v1/series/{id}/thumbnail` | couverture, 480 px de large au plus |
-| `GET /api/v1/series/{id}/books` | tomes lisibles, en une page |
-| `GET /api/v1/books/{id}/pages` | pages d'un tome |
-| `GET /api/v1/books/{id}/pages/{n}` | image d'origine de la page `n` (à partir de 1) ; un BMP est servi en JPEG |
-| `GET /api/v2/series/{id}/read-progress/tachiyomi` | nombre de tomes lus, dernier numéro lu sans trou |
-| `PUT /api/v2/series/{id}/read-progress/tachiyomi` | `{ "lastBookNumberSortRead": 5 }` : marque lus les tomes jusqu'à ce numéro |
+| `GET /api/v1/libraries` | the account's libraries |
+| `GET /api/v1/collections` | collections, in one page |
+| `GET /api/v1/genres` | genres and tags together |
+| `GET /api/v1/authors` | authors, all with the role `author` |
+| `GET /api/v1/tags`, `GET /api/v1/publishers`, `GET /api/v1/readlists` | always empty |
+| `POST /api/v1/series/list` | series, 50 per page; `page` (from 0), `sort` |
+| `GET /api/v1/series/{id}` | details of a series |
+| `GET /api/v1/series/{id}/thumbnail` | cover, at most 480 px wide |
+| `GET /api/v1/series/{id}/books` | readable volumes, in one page |
+| `GET /api/v1/books/{id}/pages` | pages of a volume |
+| `GET /api/v1/books/{id}/pages/{n}` | original image of page `n` (from 1); a BMP is served as JPEG |
+| `GET /api/v2/series/{id}/read-progress/tachiyomi` | number of volumes read, last number read without a gap |
+| `PUT /api/v2/series/{id}/read-progress/tachiyomi` | `{ "lastBookNumberSortRead": 5 }`: marks volumes up to this number as read |
 
-**Recherche** (`series/list`) : `fullTextSearch` cherche dans les titres et les auteurs. `condition` accepte `allOf`, `anyOf`, `libraryId`, `collectionId`, `readStatus`, `seriesStatus`, `genre` et `author`, avec l'opérateur `is` ; une autre condition est ignorée. `sort` : `createdDate`, `lastModifiedDate` (dernier tome ajouté) ou `random`, suivi de `,asc` ou `,desc` ; par titre sinon.
+**Search** (`series/list`): `fullTextSearch` looks in titles and authors. `condition` accepts `allOf`, `anyOf`, `libraryId`, `collectionId`, `readStatus`, `seriesStatus`, `genre` and `author`, with the `is` operator; any other condition is ignored. `sort`: `createdDate`, `lastModifiedDate` (latest volume added) or `random`, followed by `,asc` or `,desc`; by title otherwise.
 
-**Numéro de suivi** (`numberSort`) : celui du tome si tous les tomes ont un numéro, distincts, croissants et au-dessus de 0 ; sinon la position dans la série.
+**Tracking number** (`numberSort`): the volume's own number if every volume has one and they are distinct, increasing and above 0; otherwise its position in the series.
 
-**Images** : l'adresse porte un numéro et non l'identité de la page, donc `Cache-Control: private, no-cache` avec un `ETag`. Erreurs comme pour [les images de pages](/api/volumes).
+**Images**: the address carries a number, not the identity of the page, hence `Cache-Control: private, no-cache` with an `ETag`. Errors as for [page images](/api/volumes).

@@ -1,57 +1,57 @@
-# Bibliothèques et séries
+# Libraries and series
 
-## Bibliothèques
+## Libraries
 
-Une **bibliothèque** est un dossier de votre disque, avec un type qui donne le sens de lecture par défaut :
+A **library** is a folder on your disk, with a type that sets the default reading direction:
 
-| Type | Sens de lecture par défaut |
+| Type | Default reading direction |
 |---|---|
-| Manga | de droite à gauche, page par page |
-| BD | de gauche à droite, page par page |
-| Webtoon | défilement vertical continu |
+| Manga | right to left, page by page |
+| Comics | left to right, page by page |
+| Webtoon | continuous vertical scrolling |
 
-Chaque **sous-dossier** de la bibliothèque est une **série**, et chaque fichier `.cbz`, `.cbr` ou `.pdf` qu'il contient est un **tome** (ou un chapitre). Les bibliothèques se créent dans **Administration → Ajouter une bibliothèque** ; deux bibliothèques ne peuvent pas se chevaucher.
+Each **subfolder** of the library is a **series**, and each `.cbz`, `.cbr` or `.pdf` file in it is a **volume** (or a chapter). Libraries are created in **Administration → Add a library**; two libraries cannot overlap.
 
-Une bibliothèque neuve n'est visible que des administrateurs, sauf si **Donner accès à tous les lecteurs** est coché à sa création ; sinon, on l'ouvre aux comptes voulus dans **Administration → Comptes**.
+A new library is only visible to administrators, unless **Give access to all readers** is checked when creating it; otherwise, open it to the accounts you want in **Administration → Accounts**.
 
-Un tome est reconnu par son **contenu**, pas par son nom : renommer ou déplacer un fichier, ou renommer le dossier d'une série, ne perd ni la progression ni les métadonnées.
+A volume is recognized by its **content**, not its name: renaming or moving a file, or renaming a series folder, loses neither progress nor metadata.
 
-## Ranger ses fichiers
+## Organizing your files
 
 ```
-Mangas/                         ← la bibliothèque
-├── One Piece/                  ← une série par dossier
+Manga/                          ← the library
+├── One Piece/                  ← one series per folder
 │   ├── One Piece T01.cbz
 │   ├── One Piece T02.cbz
-│   └── One Piece HS 01.cbz     ← hors-série, classé après les tomes
+│   └── One Piece HS 01.cbz     ← special, sorted after the volumes
 └── Blame!/
     ├── Blame! v01.cbr
     └── Blame! v02.cbr
 ```
 
-Shiori lit le **numéro** dans le nom du fichier. Il reconnaît, sans tenir compte des majuscules, avec ou sans point ni espace :
+Shiori reads the **number** from the file name. It recognizes, case-insensitively, with or without dots or spaces:
 
-- **tomes** : `Tome 3`, `T03`, `Vol 3`, `Volume 3`, `v03`, `Intégrale`, `第3巻` ;
-- **chapitres** : `Chapitre 12`, `Ch 12`, `Chapter 12`, `c012`, `#12`, `第12話` ;
-- **spéciaux** : `HS`, `Hors-série`, `Special`, `Extra`, `Omake`, `One-shot` ;
-- **numéros** : `03` ou `3`, décimaux (`12.5`, `12,5`), intervalles (`01-03`, `01 à 03`) ; à défaut, un nombre seul en fin de nom (`Blame 03.cbz` → tome 3).
+- **volumes**: `Tome 3`, `T03`, `Vol 3`, `Volume 3`, `v03`, `Intégrale`, `第3巻`;
+- **chapters**: `Chapitre 12`, `Ch 12`, `Chapter 12`, `c012`, `#12`, `第12話`;
+- **specials**: `HS`, `Hors-série`, `Special`, `Extra`, `Omake`, `One-shot`;
+- **numbers**: `03` or `3`, decimals (`12.5`, `12,5`), ranges (`01-03`, `01 à 03`); otherwise, a lone number at the end of the name (`Blame 03.cbz` → volume 3).
 
-Ce qui est entre crochets ou parenthèses est ignoré (`[Team]`, `(2019)`, `(Digital)`), et une année seule n'est jamais prise pour un numéro. Dans une série, l'ordre est : tomes, puis chapitres hors tome, puis spéciaux, puis les fichiers sans numéro reconnu, chacun par numéro puis par nom.
+Anything in square brackets or parentheses is ignored (`[Team]`, `(2019)`, `(Digital)`), and a lone year is never taken for a number. Within a series, the order is: volumes, then chapters outside volumes, then specials, then files without a recognized number, each by number then by name.
 
-Le nom de la série vient du fichier (ce qui précède le numéro), sinon du dossier. Dans le nom du dossier, une plage (`Akira 01-06`, `Akira T01-06`) est retirée, mais un nombre seul à la fin fait partie du titre (`Golgo 13`, `Mob Psycho 100`).
+The series name comes from the file (what comes before the number), otherwise from the folder. In the folder name, a range (`Akira 01-06`, `Akira T01-06`) is removed, but a single number at the end is part of the title (`Golgo 13`, `Mob Psycho 100`).
 
-Des fichiers posés directement à la racine de la bibliothèque sont regroupés par nom de série ; ils rejoignent la série-dossier du même nom s'il y en a une.
+Files placed directly at the root of the library are grouped by series name; they join the series folder of the same name if there is one.
 
 ## Formats
 
-- **CBZ** : zip, y compris les très gros fichiers (zip64).
-- **CBR** : RAR 4 et 5, y compris « solide » (la première page s'ouvre un peu plus lentement). Les archives en plusieurs volumes (`.part1.rar`) ne sont pas lues.
-- Le type d'une archive est lu dans son contenu, pas dans son extension : un RAR nommé `.cbz` se lit. Une archive **7z** (CB7) n'est pas lue : elle est signalée (`unsupported_archive`), à reconvertir en CBZ.
-- **PDF** : Shiori affiche les images incluses, **sans les marges** de la page PDF ; sur une tablette, la planche occupe tout l'écran. Une page faite de plusieurs morceaux (bandes, tuiles) est réassemblée. Une page de texte seul, ou dont l'image couvre moins de la moitié, est sautée et signalée ; le texte posé sur une planche (crédits, préface) n'est pas affiché. Un PDF protégé par un mot de passe n'est pas lu.
-- **Images** : JPEG, PNG, WebP, AVIF, BMP, GIF (première image d'un GIF animé). Les pages sont triées dans l'ordre naturel de leurs noms (`2` avant `10`), quel que soit leur ordre dans l'archive.
+- **CBZ**: zip, very large files included (zip64).
+- **CBR**: RAR 4 and 5, "solid" included (the first page opens a bit more slowly). Multi-volume archives (`.part1.rar`) are not read.
+- An archive's type is read from its content, not its extension: a RAR named `.cbz` is read. A **7z** archive (CB7) is not read: it is reported (`unsupported_archive`), to be converted to CBZ.
+- **PDF**: Shiori shows the embedded images, **without the margins** of the PDF page; on a tablet, the artwork fills the screen. A page made of several pieces (strips, tiles) is reassembled. A text-only page, or one whose image covers less than half of it, is skipped and reported; text on top of artwork (credits, preface) is not shown. A password-protected PDF is not read.
+- **Images**: JPEG, PNG, WebP, AVIF, BMP, GIF (first frame of an animated GIF). Pages are sorted in the natural order of their names (`2` before `10`), whatever their order in the archive.
 
-## Ce que Shiori ne fait pas
+## What Shiori does not do
 
-- Il ne modifie, ne déplace et ne renomme **jamais** vos fichiers.
-- Il ne suit pas les **liens symboliques** : montez le dossier lui-même (volume Docker, lien dur, montage réseau).
-- Si le dossier d'une bibliothèque est absent, illisible ou soudain vide (disque réseau non monté), le scan échoue sans rien retirer : séries et réglages sont gardés jusqu'au retour des fichiers. Les tomes d'un sous-dossier illisible sont gardés tels quels, avec un avertissement au journal du scan.
+- It **never** modifies, moves or renames your files.
+- It does not follow **symbolic links**: mount the folder itself (Docker volume, hard link, network mount).
+- If a library's folder is missing, unreadable or suddenly empty (network drive not mounted), the scan fails without removing anything: series and settings are kept until the files come back. Volumes in an unreadable subfolder are kept as they are, with a warning in the scan log.

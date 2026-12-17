@@ -1,88 +1,88 @@
-# Référence API
+# API reference
 
-Shiori expose une API JSON sous `/api`. L'application web n'utilise rien d'autre : tout ce qu'elle fait, un autre logiciel peut le faire.
+Shiori exposes a JSON API under `/api`. The web app uses nothing else: whatever it does, another program can do.
 
-## Authentification
+## Authentication
 
-Toutes les routes exigent une session, sauf `GET /api/health` et `/api/auth/*`. Quatre façons de s'authentifier :
+Every route requires a session, except `GET /api/health` and `/api/auth/*`. Four ways to authenticate:
 
-| Moyen | Usage |
+| Means | Use |
 |---|---|
-| Cookie `shiori_session` | navigateur, posé par `POST /api/auth/login` |
-| `Authorization: Bearer <jeton de session>` | application native (`"client": "app"` à la connexion) |
-| `Authorization: Bearer shiori_t_…` | [jeton d'API](/api/account#jetons-d-api) : lecture et progression seulement |
-| `Authorization: Basic …` | jeton d'API comme mot de passe, sous [`/api/opds`](/api/opds) seulement |
-| `x-auth-user: shiori_t_…` | jeton d'API, sous [`/api/koreader`](/api/koreader) seulement |
-| `X-API-Key: shiori_t_…` | jeton d'API, sous [`/api/komga`](/api/komga) seulement |
+| `shiori_session` cookie | browser, set by `POST /api/auth/login` |
+| `Authorization: Bearer <session token>` | native app (`"client": "app"` when signing in) |
+| `Authorization: Bearer shiori_t_…` | [API token](/api/account#api-tokens): reading and progress only |
+| `Authorization: Basic …` | API token as the password, only under [`/api/opds`](/api/opds) |
+| `x-auth-user: shiori_t_…` | API token, only under [`/api/koreader`](/api/koreader) |
+| `X-API-Key: shiori_t_…` | API token, only under [`/api/komga`](/api/komga) |
 
-Un jeton d'API n'ouvre que les `GET` hors `/api/me` et `/api/admin`, `PUT /api/volumes/{id}/progress` et les routes de KOReader et de Mihon ; ailleurs, 403 `token_forbidden`. Avec un mot de passe provisoire, seules `/api/me` et `/api/me/password` répondent (403 `password_change_required`).
+An API token only opens `GET` routes outside `/api/me` and `/api/admin`, `PUT /api/volumes/{id}/progress` and the KOReader and Mihon routes; elsewhere, 403 `token_forbidden`. With a temporary password, only `/api/me` and `/api/me/password` answer (403 `password_change_required`).
 
 ```bash
 curl -H "Authorization: Bearer shiori_t_…" https://shiori.example/api/series
 ```
 
-## Rôles
+## Roles
 
-Les routes marquées **admin**, et toutes celles sous `/api/admin`, répondent 403 `forbidden` à un lecteur. Un lecteur ne voit que les bibliothèques qui lui sont ouvertes : le reste répond 404, sans dire si la ressource existe. Progression, réglages de lecture et langue des titres sont ceux du compte connecté.
+Routes marked **admin**, and all those under `/api/admin`, answer 403 `forbidden` to a reader. A reader only sees the libraries open to them: the rest answers 404, without saying whether the resource exists. Progress, reading settings and the language of titles are those of the signed-in account.
 
-## Erreurs
+## Errors
 
-Toute erreur a la même forme, avec un **code stable** (que l'interface traduit) et un message lisible (en français) :
+Every error has the same shape, with a **stable code** (that the interface translates) and a readable message (in French):
 
 ```json
 { "code": "scan_already_running", "message": "un scan est déjà en cours" }
 ```
 
-| Statut | Codes courants |
+| Status | Common codes |
 |---|---|
 | 400 | `invalid_body`, `invalid_query`, `invalid_id` |
 | 401 | `unauthenticated` |
 | 403 | `forbidden`, `token_forbidden`, `password_change_required`, `cross_site`, `invalid_host` |
 | 404 | `not_found` |
 | 405 | `method_not_allowed` |
-| 409 | conflits propres à chaque route (`scan_already_running`, `name_taken`…) |
-| 429 | `rate_limited` (en-tête `Retry-After`) |
-| 500 | `internal` (détail dans le journal du serveur, jamais dans la réponse) |
+| 409 | route-specific conflicts (`scan_already_running`, `name_taken`…) |
+| 429 | `rate_limited` (`Retry-After` header) |
+| 500 | `internal` (details in the server log, never in the response) |
 
-Les codes propres à une route sont listés sur sa page.
+Route-specific codes are listed on each page.
 
 ## Conventions
 
-- **JSON** en entrée et en sortie, `Content-Type: application/json`. Un champ inconnu dans un corps est refusé (`invalid_body`) quand la route le précise.
-- **Mise à jour partielle** (`PATCH`, `PUT /api/settings`, `PUT /api/me`) : un champ absent est inchangé, `null` revient au défaut quand c'est permis.
-- **Identifiants** : nombres pour les bibliothèques, séries, comptes et passes ; chaînes hexadécimales pour les tomes (BLAKE3, 64 caractères) et les pages (128 bits, 32 caractères). Ils ne changent jamais tant que le contenu ne change pas.
-- **Dates** : RFC 3339 en UTC (`2026-11-18T21:57:23.374Z`).
-- **Pagination** par curseur : `limit` (50 par défaut, 500 au plus) et `before` / `after` selon la liste.
-- **Écritures** refusées si le navigateur annonce une requête qui ne vient pas de Shiori lui-même (`Sec-Fetch-Site` autre que `same-origin` ou `none` : un autre site, mais aussi un autre sous-domaine ou un autre port).
-- **Stabilité** : à partir de la 1.0, l'API ne fait que s'enrichir au sein d'une version majeure ; un client ignore les champs qu'il ne connaît pas. Voir [ce qu'une mise à jour garantit](/installation/#ce-qu-une-mise-a-jour-garantit-a-partir-de-la-1-0).
+- **JSON** in and out, `Content-Type: application/json`. An unknown field in a body is refused (`invalid_body`) where the route says so.
+- **Partial updates** (`PATCH`, `PUT /api/settings`, `PUT /api/me`): a missing field is unchanged, `null` goes back to the default where allowed.
+- **Identifiers**: numbers for libraries, series, accounts and passes; hexadecimal strings for volumes (BLAKE3, 64 characters) and pages (128 bits, 32 characters). They never change as long as the content does not.
+- **Dates**: RFC 3339 in UTC (`2026-11-18T21:57:23.374Z`).
+- **Cursor pagination**: `limit` (50 by default, 500 at most) and `before` / `after` depending on the list.
+- **Writes** refused if the browser announces a request that does not come from Shiori itself (`Sec-Fetch-Site` other than `same-origin` or `none`: another site, but also another subdomain or port).
+- **Stability**: from 1.0, the API only grows within a major version; a client ignores fields it does not know. See [what an update guarantees](/installation/#what-an-update-guarantees-from-1-0).
 
-## Santé du serveur
+## Server health
 
 ### `GET /api/health`
 
-Sans authentification.
+No authentication.
 
 ```json
-{ "status": "ok", "version": "1.6.1" }
+{ "status": "ok", "version": "1.6.2" }
 ```
 
-`version` : le numéro de la release installée (`1.0.0-rc.1` pour une préversion), sinon la version du code.
+`version`: the installed release number (`1.0.0-rc.1` for a pre-release), otherwise the code version.
 
-## Pages de la référence
+## Reference pages
 
 | Page | Routes |
 |---|---|
-| [Authentification](/api/auth) | installation, connexion, double authentification, déconnexion, liens d'invitation |
-| [Compte](/api/account) | compte connecté, préférences, mot de passe, appareils, double authentification, jetons d'API |
-| [Comptes (admin)](/api/users) | gestion des comptes, invitations |
-| [Bibliothèques](/api/libraries) | liste, création, surveillance, suppression |
-| [Séries](/api/series) | listes, détail, modification, réglages de lecture, « Continuer la lecture », nouveautés, « À lire », collections |
-| [Tomes et pages](/api/volumes) | détail, progression, pages, images, couvertures |
-| [Métadonnées](/api/metadata) | sources web, recherche, liens, identification |
-| [Scans](/api/scans) | lancer, suivre, annuler, historique, journaux |
-| [Santé](/api/health) | état des bibliothèques, fichiers à réparer |
-| [Réglages](/api/settings) | réglages de l'instance |
-| [Sauvegardes](/api/backups) | stockage, sauvegardes, restauration |
-| [Catalogue OPDS](/api/opds) | flux Atom et téléchargement des tomes, pour une autre application |
-| [Synchronisation KOReader](/api/koreader) | position de lecture échangée avec KOReader |
-| [Compatibilité Komga](/api/komga) | lecture dans Mihon |
+| [Authentication](/api/auth) | setup, sign-in, two-factor, sign-out, invite links |
+| [Account](/api/account) | signed-in account, preferences, password, devices, two-factor, API tokens |
+| [Accounts (admin)](/api/users) | account management, invites |
+| [Libraries](/api/libraries) | list, creation, watching, deletion |
+| [Series](/api/series) | lists, detail, editing, reading settings, "Continue reading", new volumes, "To read", collections |
+| [Volumes and pages](/api/volumes) | detail, progress, pages, images, covers |
+| [Metadata](/api/metadata) | web sources, search, links, identification |
+| [Scans](/api/scans) | start, follow, cancel, history, logs |
+| [Health](/api/health) | library state, files to repair |
+| [Settings](/api/settings) | instance settings |
+| [Backups](/api/backups) | storage, backups, restore |
+| [OPDS catalog](/api/opds) | Atom feeds and volume downloads, for another app |
+| [KOReader sync](/api/koreader) | reading position exchanged with KOReader |
+| [Komga compatibility](/api/komga) | reading in Mihon |

@@ -1,54 +1,53 @@
-# Scans, surveillance et santé
+# Scans, watching and health
 
-## Le scan
+## The scan
 
-Un scan lit les fichiers d'une bibliothèque, vérifie chaque page (taille, CRC, en-tête, dimensions) et met la base à jour. C'est la seule source de vérité : le lecteur n'affiche que ce que le scan a établi.
+A scan reads the files of a library, checks every page (size, CRC, header, dimensions) and updates the database. It is the only source of truth: the reader only shows what the scan established.
 
-Il démarre à la création d'une bibliothèque, quand un fichier change (voir la surveillance ci-dessous), et à la demande : bouton à côté de chaque bibliothèque dans la barre latérale, ou **Administration → Historique et options**, avec deux options :
+It starts when a library is created, when a file changes (see watching below), and on request: the button next to each library in the sidebar, or **Administration → History and options**, with two options:
 
-- **Contrôle approfondi** : décode entièrement chaque image (lent, mais trouve les images abîmées) ;
-- **Relire tous les fichiers** : relit même les fichiers que Shiori croit inchangés (d'ordinaire, taille et date suffisent).
+- **Deep check**: fully decodes every image (slow, but finds damaged images);
+- **Read every file again**: reads even the files Shiori believes unchanged (usually, size and date are enough).
 
-Un premier scan lit chaque fichier en entier ; les suivants ne relisent que ce qui a changé (taille ou date du fichier). Un seul scan tourne à la fois.
+A first scan reads every file in full; the next ones only read what changed (file size or date). Only one scan runs at a time.
 
-Ordre de grandeur du premier scan, sur une vraie bibliothèque : **4 941 tomes (907 Go) en environ 55 minutes** sur un NAS (Celeron N5105, disques durs), limité par la lecture des disques. Une nouvelle version qui change les règles du scan relit tout une fois ; ses notes de version le disent.
+Order of magnitude for a first scan, on a real library: **4,941 volumes (907 GB) in about 55 minutes** on a NAS (Celeron N5105, hard drives), limited by disk reads. A new version that changes the scan rules reads everything once; its release notes say so.
 
-## Surveillance des dossiers
+## Folder watching
 
-Les dossiers de chaque bibliothèque sont **surveillés** : un fichier ajouté, remplacé ou retiré lance, **30 secondes** après le dernier changement (le temps qu'une copie finisse), un scan du seul dossier de série touché.
+The folders of every library are **watched**: a file added, replaced or removed starts, **30 seconds** after the last change (the time for a copy to finish), a scan of the affected series folder only.
 
-- Au démarrage, chaque bibliothèque surveillée est rescannée pour rattraper ce qui a changé pendant que Shiori était éteint.
-- Un **scan complet** de toutes les bibliothèques passe en plus une fois par jour (réglable : toutes les heures, toutes les 6 heures, jamais). Sur un partage réseau (SMB, NFS) ou avec Docker Desktop, les changements faits depuis une autre machine ne sont pas signalés ; ce scan les rattrape.
-- Si le dossier d'une bibliothèque disparaît (disque débranché, partage démonté), rien n'est retiré de la bibliothèque.
-- Un fichier déjà connu qui ne se lit plus le temps d'un scan (coupure du partage, fichier en cours de copie) garde sa série, sa fiche et ses collections : sa lecture affiche « à rescanner » jusqu'au prochain scan réussi.
+- At startup, every watched library is rescanned to catch up with what changed while Shiori was off.
+- A **full scan** of all libraries also runs once a day (configurable: every hour, every 6 hours, never). On a network share (SMB, NFS) or with Docker Desktop, changes made from another machine are not reported; this scan catches up with them.
+- If a library's folder disappears (unplugged drive, unmounted share), nothing is removed from the library.
+- A known file that cannot be read during a scan (share cut off, file being copied) keeps its series, its entry and its collections: reading it shows "rescan needed" until the next successful scan.
 
-![Administration : scan en cours, comptes, bibliothèques, surveillance des dossiers et scan complet](/screens/fr/ecran_admin_bibliotheques.jpg)
+![Administration: current scan, accounts, libraries, folder watching and full scan](/screens/en/ecran_admin_bibliotheques.jpg)
 
+Watching is turned off per library (**Administration → Libraries**, "Watch folders" switch); the full scan interval is set in the same place.
 
-La surveillance se coupe par bibliothèque (**Administration → Bibliothèques**, interrupteur « Surveiller les dossiers ») ; l'intervalle du scan complet se règle au même endroit.
+## History and logs
 
-## Historique et journaux
+![Scans page: start a scan, deep check, run history](/screens/en/ecran_scans.jpg)
 
-![Page Scans : lancer un scan, contrôle approfondi, historique des passes](/screens/fr/ecran_scans.jpg)
+**Administration → History and options** shows the current scan (progress, file being read, cancellation) and the history of passes, filtered by status and library. Each pass keeps its log (files read, problems, errors) with a link to each volume concerned, and says where it came from: you, folder watching or the periodic full scan. Passes are kept for 30 days (option `--scan-log-days`).
 
-**Administration → Historique et options** montre le scan en cours (avancement, fichier lu, annulation) et l'historique des passes, filtrable par statut et par bibliothèque. Chaque passe garde son journal (fichiers lus, problèmes, erreurs) avec un lien vers chaque tome concerné, et dit d'où elle vient : vous, la surveillance des dossiers ou le scan complet périodique. Les passes sont gardées 30 jours (option `--scan-log-days`).
+## Library health
 
-## Santé des bibliothèques
+![Library health: counts per library and volumes to repair](/screens/en/ecran_sante.jpg)
 
-![Santé des bibliothèques : compteurs par bibliothèque et tomes à réparer](/screens/fr/ecran_sante.jpg)
+**Administration → Library health** gives the overview:
 
-**Administration → Santé des bibliothèques** fait le point :
+- for each library, the number of **healthy** volumes, with **warnings**, with **errors**, and of **unreadable** files;
+- the date of the last **full check**, and a **Full check** button (deep check of the whole library, the only thing that updates this date);
+- the list of files **to repair**, filtered by library and problem, with each problem explained ([diagnostic codes](/guide/diagnostics)) and a link to the volume.
 
-- pour chaque bibliothèque, le nombre de tomes **sains**, en **avertissement**, en **erreur** et de fichiers **illisibles** ;
-- la date de la dernière **vérification complète**, et un bouton **Vérifier en profondeur** (contrôle approfondi de toute la bibliothèque, seul à mettre cette date à jour) ;
-- la liste des fichiers **à réparer**, filtrable par bibliothèque et par problème, avec chaque problème expliqué ([codes de diagnostic](/guide/diagnostics)) et un lien vers le tome.
+## On the command line
 
-## En ligne de commande
-
-La même vérification existe sans serveur :
+The same check exists without a server:
 
 ```bash
-shiori scan /srv/mangas --deep
+shiori scan /srv/manga --deep
 ```
 
-Options : `--deep` (contrôle approfondi), `--rehash` (relire même les fichiers inchangés), `--jobs N` (fichiers en parallèle), `--json <fichier|->` (rapport JSON complet, `-` pour la sortie standard), `--db <fichier>` ou `--no-db` (sans base, rapport seul), `--fail-on error|warning` (gravité qui donne le code de sortie 1, `error` par défaut). Code de sortie : 0 ok, 1 problème au-delà de `--fail-on`, 2 erreur d'usage ou fatale. Aide : `shiori scan --help`.
+Options: `--deep` (deep check), `--rehash` (read even unchanged files), `--jobs N` (files in parallel), `--json <file|->` (full JSON report, `-` for standard output), `--db <file>` or `--no-db` (no database, report only), `--fail-on error|warning` (severity that gives exit code 1, `error` by default). Exit code: 0 ok, 1 problem beyond `--fail-on`, 2 usage or fatal error. Help: `shiori scan --help`.

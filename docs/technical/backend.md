@@ -1,105 +1,104 @@
 # Backend
 
-## Serveur
+## Server
 
-- **axum** + **tokio**, boucle d'acceptation hyper avec un délai de 10 s pour recevoir les en-têtes (un client lent ne garde pas sa connexion), compression brotli / gzip des réponses texte, journaux `tracing` (`-v`, `-vv`, ou `RUST_LOG`).
-- **État partagé** (`App`) : la base, le cache d'images, le job de scan, les métadonnées web, les sauvegardes, un sémaphore de rendus (4 au plus) et la garde d'authentification.
-- **Arrêt propre** sur Ctrl-C et SIGTERM (`docker stop`) : plus aucune passe ne démarre, le scan en cours est annulé et sa passe close.
-- **Front** : tout ce qui n'est pas `/api` est l'application web, un fichier de `web/dist`, ou `index.html` pour une route de l'application (React Router). En debug, `web/dist` est lu sur le disque ; en release, il est intégré au binaire (`rust-embed`) : `npm run build` avant `cargo build --release`.
-- **Dossiers** : données et cache dans les dossiers de l'OS (crate `directories`), ou `SHIORI_DATA_DIR`, `SHIORI_CACHE_DIR`, `--db`, `--cache-dir`.
+- **axum** + **tokio**, hyper accept loop with a 10 s limit to receive headers (a slow client does not keep its connection), brotli / gzip compression of text responses, `tracing` logs (`-v`, `-vv`, or `RUST_LOG`).
+- **Shared state** (`App`): the database, the image cache, the scan job, web metadata, backups, a render semaphore (4 at most) and the authentication guard.
+- **Clean shutdown** on Ctrl-C and SIGTERM (`docker stop`): no pass starts anymore, the current scan is cancelled and its pass closed.
+- **Front end**: everything outside `/api` is the web app, a file from `web/dist`, or `index.html` for an app route (React Router). In debug, `web/dist` is read from disk; in release, it is embedded in the binary (`rust-embed`): `npm run build` before `cargo build --release`.
+- **Folders**: data and cache in the OS folders (`directories` crate), or `SHIORI_DATA_DIR`, `SHIORI_CACHE_DIR`, `--db`, `--cache-dir`.
 
-## Job de scan
+## Scan job
 
-`job.rs` : une passe à la fois, sur une bibliothèque, un dossier ou un fichier sous sa racine (sans `..` ni lien symbolique). Même moteur que la CLI (`Db::scan`), fichiers scannés en parallèle (`--jobs`), progression en mémoire, annulation entre deux fichiers. Une passe interrompue par un arrêt brutal est close (`interrupted`) au lancement suivant.
-
+`job.rs`: one pass at a time, on a library, a folder or a file under its root (no `..` nor symbolic link). Same engine as the CLI (`Db::scan`), files scanned in parallel (`--jobs`), progress in memory, cancellation between two files. A pass interrupted by a crash is closed (`interrupted`) at the next launch.
 
 ```mermaid
 flowchart TD
-  S([Demande : API, surveillance, scan périodique]) --> T{Cible sous la racine ?}
-  T -- non --> E1[400 path_outside_library]
-  T -- oui --> L[Liste des fichiers .cbz .cbr .pdf]
-  L --> G{Racine illisible, ou vide<br/>alors que la base y a des fichiers ?}
-  G -- oui --> X[Passe failed : rien n'est retiré]
-  G -- non --> P[Chaque fichier : taille + date inchangées ?<br/>sinon hash, scan d'intégrité, rattachement]
-  P --> R[Emplacements non revus retirés]
-  R --> SE[Séries recalculées, identification web]
-  SE --> D{deep sur toute la bibliothèque ?}
-  D -- oui --> DC[deep_checked_at]
-  D -- non --> F([completed])
+  S([Request: API, watching, periodic scan]) --> T{Target under the root?}
+  T -- no --> E1[400 path_outside_library]
+  T -- yes --> L[List of .cbz .cbr .pdf files]
+  L --> G{Root unreadable, or empty<br/>while the database has files there?}
+  G -- yes --> X[Pass failed: nothing is removed]
+  G -- no --> P[Each file: size + date unchanged?<br/>otherwise hash, integrity scan, attach]
+  P --> R[Locations not seen again are removed]
+  R --> SE[Series recomputed, web identification]
+  SE --> D{deep on the whole library?}
+  D -- yes --> DC[deep_checked_at]
+  D -- no --> F([completed])
   DC --> F
 ```
 
-Fin d'une passe de dossier : les emplacements non revus sont retirés, sauf garde-fous :
+End of a folder pass: locations not seen again are removed, with safeguards:
 
-- dossier illisible : la passe échoue sans rien retirer ;
-- racine vide alors que la base y connaît des fichiers (disque démonté) : la passe échoue sans rien retirer ;
-- sous-dossier illisible (`lost+found`) : ses tomes sont gardés tels quels, avec un avertissement.
+- unreadable folder: the pass fails without removing anything;
+- empty root while the database knows files in it (unmounted disk): the pass fails without removing anything;
+- unreadable subfolder (`lost+found`): its volumes are kept as they are, with a warning.
 
-Puis les séries sont recalculées (un dossier renommé garde son identité : la série est retrouvée par le hash de ses tomes), l'identification web part si elle est activée, et une passe `deep` terminée sur toute la bibliothèque note la date de vérification complète.
+Then series are recomputed (a renamed folder keeps its identity: the series is found again by the hash of its volumes), web identification starts if enabled, and a `deep` pass completed on the whole library records the full check date.
 
-## Surveillance des dossiers
+## Folder watching
 
-`watch.rs`, crate `notify` : un watcher récursif par bibliothèque surveillée.
+`watch.rs`, `notify` crate: one recursive watcher per watched library.
 
 ```mermaid
 sequenceDiagram
-  participant FS as Système de fichiers
-  participant W as Surveillance
-  participant J as Job de scan
-  FS->>W: Create « One Piece/T04.cbz »
-  W->>W: cible « One Piece/ », échéance +30 s
-  FS->>W: Modify (copie en cours)
-  W->>W: échéance repoussée à +30 s
-  Note over W: 30 s sans événement
-  W->>J: scan du dossier « One Piece/ »
-  alt une passe tourne déjà
-    J-->>W: scan_already_running, la cible attend
+  participant FS as File system
+  participant W as Watching
+  participant J as Scan job
+  FS->>W: Create "One Piece/T04.cbz"
+  W->>W: target "One Piece/", due in 30 s
+  FS->>W: Modify (copy in progress)
+  W->>W: due pushed back to 30 s
+  Note over W: 30 s without events
+  W->>J: scan of the "One Piece/" folder
+  alt a pass is already running
+    J-->>W: scan_already_running, the target waits
   else
-    J-->>W: passe lancée (trigger: watch)
+    J-->>W: pass started (trigger: watch)
   end
 ```
 
-- Un changement vise le **dossier de série** (premier niveau sous la racine) ; ce qui est posé, renommé ou retiré directement sous la racine, ou un dossier de série disparu, vise la racine (un renommage de série n'est reconnu que si une même passe voit les deux noms).
-- **Temps calme** de 30 s par dossier : un fichier en copie relance l'attente. Les cibles attendent dans la surveillance (une par dossier) et partent une à une quand aucune passe ne tourne ; une passe de la racine couvre les dossiers en attente de sa bibliothèque.
-- **Ignorés** : accès et métadonnées (le scan et le lecteur lisent les fichiers ; sinon, un scan en relancerait un autre), modification d'un dossier (Windows la signale en plus de celle de l'entrée), et ce que Shiori écrit lui-même (base, cache, sauvegardes rangés dans une bibliothèque), sous leur chemin et leur chemin réel (macOS signale `/private/var` pour `/var`).
-- **Rattrapage** : une racine qui devient surveillée (démarrage, surveillance rétablie, disque monté plus tard) est scannée aussitôt, sauf une bibliothèque tout juste créée, dont l'interface lance déjà le scan.
-- **Filet** : scan complet de toutes les bibliothèques toutes les `full_scan_hours` heures ; file d'événements débordée → rescan des racines ; racine impossible à surveiller → nouvel essai toutes les 5 minutes.
-- Les passes notent leur origine (`trigger` : `manual`, `watch`, `schedule`).
+- A change targets the **series folder** (first level under the root); what is added, renamed or removed directly under the root, or a series folder that vanished, targets the root (a series rename is only recognized when one pass sees both names).
+- **Quiet time** of 30 s per folder: a file being copied restarts the wait. Targets wait in the watcher (one per folder) and leave one by one when no pass runs; a root pass covers the pending folders of its library.
+- **Ignored**: accesses and metadata (the scan and the reader read files; otherwise one scan would start another), changes to a folder itself (Windows reports it on top of the entry's), and what Shiori writes itself (database, cache, backups stored inside a library), under their path and their real path (macOS reports `/private/var` for `/var`).
+- **Catch-up**: a root that becomes watched (startup, watching turned back on, disk mounted later) is scanned right away, except a library that was just created, whose scan the interface already starts.
+- **Safety net**: full scan of all libraries every `full_scan_hours` hours; event queue overflow → rescan of the roots; root that cannot be watched → new attempt every 5 minutes.
+- Passes record their origin (`trigger`: `manual`, `watch`, `schedule`).
 
 ## Images
 
 ```mermaid
 sequenceDiagram
-  participant L as Lecteur
+  participant L as Reader
   participant A as API
-  participant C as Cache disque
+  participant C as Disk cache
   participant Z as Archive
   L->>A: GET /api/pages/{id}/image?w=1080
-  A->>A: page connue ? visible ? pas broken ?
-  A->>C: rendu (page, 1080, avif) déjà fait ?
-  alt dans le cache
-    C-->>A: fichier AVIF
+  A->>A: page known? visible? not broken?
+  A->>C: render (page, 1080, avif) already done?
+  alt in the cache
+    C-->>A: AVIF file
   else
-    A->>Z: entrée par son index (fichier inchangé depuis le scan ?)
-    Z-->>A: octets, CRC et nom vérifiés
-    A->>A: redimensionne (Lanczos3), encode AVIF
-    A->>C: garde le rendu
+    A->>Z: entry by its index (file unchanged since the scan?)
+    Z-->>A: bytes, CRC and name checked
+    A->>A: resizes (Lanczos3), encodes AVIF
+    A->>C: keeps the render
   end
   A-->>L: 200, Cache-Control: immutable, ETag
 ```
 
-- **Largeurs fixes** (`render.rs`, `WIDTHS` : 160, 320, 480, 640, 800, 1080, 1280, 1600, 2048 px) : le client demande la plus petite qui couvre sa largeur affichée en pixels réels ; une liste fermée borne le cache et empêche de faire calculer des milliers de variantes. Jamais d'agrandissement : une page plus étroite est servie telle quelle.
-- **Formats** : AVIF pour les pages (`ravif`, qualité 70), JPEG pour les miniatures et les couvertures (qualité 85), redimensionnement Lanczos3, décodage plafonné en mémoire ; tout en Rust pur. Une page déjà en AVIF est servie telle quelle.
-- **Cache disque** (`cache.rs`) indexé par (page, largeur, format, version du rendu) ; rien n'est jamais invalidé, le moins récemment lu part quand le plafond (`--cache-max-mib`, 2 Gio) est atteint. Au plus 4 rendus simultanés.
-- **Rendu anticipé** : chaque page demandée par le lecteur (en AVIF ; pas une couverture en JPEG) fait préparer en arrière-plan les 5 pages lisibles suivantes du tome, à la même largeur et au même format, une à la fois ; seulement si un jeton de rendu reste libre pour les vraies demandes, et une vraie demande attend un rendu anticipé déjà en cours plutôt que de le refaire. Durée de chaque rendu dans les journaux (`RUST_LOG=shiori=debug`, message « page rendue »). Mesuré sur un NAS à Celeron N5105 : une page AVIF de 1 080 px en environ 1 s seule, 2 s quand 4 rendus tournent ensemble (soit environ 2 pages par seconde) ; une miniature JPEG en 0,15 s.
-- **Webtoon** : les bandes sont servies en originale tant qu'elles ne dépassent pas trois fois la largeur utile.
+- **Fixed widths** (`render.rs`, `WIDTHS`: 160, 320, 480, 640, 800, 1080, 1280, 1600, 2048 px): the client asks for the smallest one that covers its displayed width in real pixels; a closed list bounds the cache and prevents computing thousands of variants. Never upscaled: a narrower page is served as is.
+- **Formats**: AVIF for pages (`ravif`, quality 70), JPEG for thumbnails and covers (quality 85), Lanczos3 resizing, memory-capped decoding; all in pure Rust. A page already in AVIF is served as is.
+- **Disk cache** (`cache.rs`) keyed by (page, width, format, render version); nothing is ever invalidated, the least recently read goes when the cap (`--cache-max-mib`, 2 GiB) is reached. At most 4 renders at once.
+- **Rendering ahead**: each page requested by the reader (in AVIF; not a JPEG cover) has the next 5 readable pages of the volume prepared in the background, at the same width and format, one at a time; only if a render slot stays free for real requests, and a real request waits for a render already in progress instead of doing it again. Each render's time is logged (`RUST_LOG=shiori=debug`, message "page rendue"). Measured on a Celeron N5105 NAS: a 1,080 px AVIF page in about 1 s alone, 2 s when 4 renders run together (about 2 pages per second); a JPEG thumbnail in 0.15 s.
+- **Webtoon**: strips are served in their original size as long as they do not exceed three times the useful width.
 
-## Métadonnées
+## Metadata
 
-Fusion **champ par champ** (`shiori-db::metadata`) : champ édité (verrouillé) > fichiers (`index.json`, puis `ComicInfo.xml`, puis `Info` d'un PDF) > sources web dans l'ordre choisi. La vue fusionnée d'une série est recalculée et stockée à chaque changement, une fois par langue de l'interface, chaque compte lisant celle de sa langue.
+**Field-by-field** merging (`shiori-db::metadata`): edited field (locked) > files (`index.json`, then `ComicInfo.xml`, then a PDF's `Info`) > web sources in the chosen order. A series' merged view is recomputed and stored on each change, once per interface language, each account reading the one of its language.
 
-Sources web (`shiori-meta`, désactivées par défaut) : AniList (GraphQL), MangaDex (REST), Wikipédia (API Action, résumé et lien seulement) MangaUpdates (REST, une requête par seconde, la fiche rapprochée relue entière : ses résultats de recherche n'ont ni auteurs ni statut) et Comic Vine (REST, clé de l'administrateur relue des réglages à chaque appel et masquée dans les erreurs, à la demande seulement : 200 requêtes par heure), appelées hors du runtime async, en série, débit sous les limites publiées, `Retry-After` et `maxlag` respectés, nom de client générique (pour Wikipédia, qui exige un contact : l'adresse du dépôt, jamais rien sur l'utilisateur), seul le titre de la série envoyé. Actualisation périodique (réglage `metadata_refresh_days`) : une tâche relit chaque heure au plus 100 fiches liées plus anciennes que le réglage, les plus vieilles d'abord, et s'arrête dès qu'une source demande d'attendre. Identification automatique après chaque scan : un lien seulement si un seul candidat a exactement le même titre normalisé. Couvertures téléchargées depuis les seuls hôtes connus de chaque source, sans suivre de redirection (parade SSRF), 4 096 px de côté au plus.
+Web sources (`shiori-meta`, off by default): AniList (GraphQL), MangaDex (REST), Wikipedia (Action API, summary and link only) MangaUpdates (REST, one request per second, the matched entry read in full: its search results have neither authors nor status) and Comic Vine (REST, the administrator's key read from the settings on each call and hidden in errors, on request only: 200 requests per hour), called outside the async runtime, serially, rate below published limits, `Retry-After` and `maxlag` honored, generic client name (for Wikipedia, which requires a contact: the repository address, never anything about the user), only the series title sent. Periodic refresh (`metadata_refresh_days` setting): a task reads again every hour at most 100 linked entries older than the setting, oldest first, and stops as soon as a source asks to wait. Automatic identification after each scan: a link only if a single candidate has exactly the same normalized title. Covers downloaded only from each source's known hosts, without following redirects (SSRF protection), 4,096 px per side at most.
 
-## Sauvegardes
+## Backups
 
-`VACUUM INTO` (copie cohérente, Shiori allumé) dans un fichier temporaire caché, renommé une fois complet, droits 0600 sous Unix, nom `<préfixe>-AAAAMMJJ-HHMMSS.db`. Une base existante qui va être migrée est d'abord copiée (`shiori-avant-<migration>-…`). **Restauration** Shiori allumé : copie de travail vérifiée (`integrity_check`, table `_sqlx_migrations` présente), migrée au schéma courant (une version plus récente est refusée), schémas comparés, puis chaque table vidée et remplie en une transaction ; les sessions sont effacées.
+`VACUUM INTO` (consistent copy, Shiori running) into a hidden temporary file, renamed once complete, 0600 permissions on Unix, named `<prefix>-YYYYMMDD-HHMMSS.db`. An existing database about to be migrated is copied first (`shiori-avant-<migration>-…`). **Restore** while running: checked working copy (`integrity_check`, `_sqlx_migrations` table present), migrated to the current schema (a newer version is refused), schemas compared, then each table emptied and refilled in one transaction; sessions are deleted.

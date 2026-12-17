@@ -1,15 +1,15 @@
-# Séries
+# Series
 
-## Listes
+## Lists
 
 ### `GET /api/series`
 
-Toutes les séries visibles, triées par nom (tri naturel). `?library_id=` restreint à une bibliothèque. Filtres et tri se font côté client.
+All visible series, sorted by name (natural sort). `?library_id=` restricts to one library. Filtering and sorting happen on the client.
 
 ```json
 [{
   "id": 7, "library_id": 1, "name": "One Piece",
-  "alt_titles": ["ワンピース"], "authors": ["Eiichiro Oda"], "tags": ["Aventure", "Shōnen"],
+  "alt_titles": ["ワンピース"], "authors": ["Eiichiro Oda"], "tags": ["Adventure", "Shōnen"],
   "volume_count": 3, "read_count": 1, "page_count": 612, "pages_read": 250,
   "reading_status": "in_progress", "publication_status": "ongoing",
   "created_at": "…", "last_read_at": "…", "to_read_at": null,
@@ -17,19 +17,19 @@ Toutes les séries visibles, triées par nom (tri naturel). `?library_id=` restr
 }]
 ```
 
-| Champ | |
+| Field | |
 |---|---|
-| `name` | titre affiché : édité, sinon fichiers, sinon sources web, sinon nom du dossier |
-| `reading_status` | `unread`, `in_progress`, `read`, d'après la progression du compte |
-| `publication_status` | `ongoing`, `completed`, `hiatus`, `cancelled`, ou `null` |
-| `cover_page_id` / `cover_image_id` | page de couverture ([image](/api/volumes#get-api-pages-id-image)), ou couverture d'une source ([`/api/covers/{id}`](/api/volumes#get-api-covers-id)), qui l'emporte |
-| `resume_volume_id` | tome qu'ouvre « Lire » : la suite, sinon le premier non lu, sinon le premier |
-| `missing_volumes` | numéros des tomes manquants de 1 au nombre officiel (`metadata.volume_count`), un fichier « T03-05 » couvrant trois numéros ; `null` si ce nombre est inconnu ou si aucun fichier n'a de numéro de tome (série en chapitres). Une série `completed` dont la liste n'est pas vide est **incomplète** |
-| `to_read_at` | date de mise dans « À lire » par le compte ([`PUT …/to-read`](#put-api-series-id-to-read)), `null` sinon ; l'accueil trie la liste sur cette date |
+| `name` | displayed title: edited, otherwise files, otherwise web sources, otherwise folder name |
+| `reading_status` | `unread`, `in_progress`, `read`, from the account's progress |
+| `publication_status` | `ongoing`, `completed`, `hiatus`, `cancelled`, or `null` |
+| `cover_page_id` / `cover_image_id` | cover page ([image](/api/volumes#get-api-pages-id-image)), or a source's cover ([`/api/covers/{id}`](/api/volumes#get-api-covers-id)), which wins |
+| `resume_volume_id` | volume that "Read" opens: the one in progress, otherwise the first unread, otherwise the first |
+| `missing_volumes` | numbers of the volumes missing from 1 to the official count (`metadata.volume_count`), a "T03-05" file covering three numbers; `null` if that count is unknown or no file has a volume number (series in chapters). A `completed` series whose list is not empty is **incomplete** |
+| `to_read_at` | when the account put the series in "To read" ([`PUT …/to-read`](#put-api-series-id-to-read)), otherwise `null`; the home page sorts the list on it |
 
 ### `GET /api/continue`
 
-« Continuer la lecture » : une entrée par série commencée, la plus récente d'abord ; le tome en cours, ou le suivant quand un tome est fini. `?limit=` : 20 par défaut, 100 au plus.
+"Continue reading": one entry per started series, most recent first; the volume in progress, or the next one when a volume is finished. `?limit=`: 20 by default, 100 at most.
 
 ```json
 [{ "series_id": 7, "series_name": "One Piece", "library_id": 1, "volume": { "volume_id": "a41b…", "kind": "volume", "number": 2, "number_end": null, "status": "ok", "page_count": 204, "cover_page_id": "…", "file_name": "One Piece T02.cbz", "progress": { "page_id": "…", "ordinal": 45, "page_count": 204, "finished": false, "updated_at": "…" } }, "updated_at": "…" }]
@@ -37,7 +37,7 @@ Toutes les séries visibles, triées par nom (tri naturel). `?library_id=` restr
 
 ### `GET /api/me/new`
 
-Nouveautés des séries suivies par le compte : les tomes ajoutés depuis le suivi ou le dernier « Tout marquer comme vu », jamais ouverts par ce compte. Un fichier déplacé ou renommé n'est pas nouveau (même tome), un fichier modifié l'est (nouveau tome) ; les tomes déjà là avant la 1.3 ne le sont jamais. Ouvert une fois, un tome ne redevient pas nouveau, même si sa progression est effacée (« Marquer comme non lu »). Les séries vont de la plus récemment complétée à la plus ancienne, chacune dans l'ordre de ses tomes. Session seulement, comme tout `/api/me`.
+New volumes in the series the account follows: volumes added since it followed the series or since the last "Mark all as seen", and never opened by the account. A moved or renamed file is not new (same volume), a modified file is (new volume); volumes already there before 1.3 never are. Once opened, a volume is never new again, even if its progress is cleared ("Mark as unread"). Series go from the most recently added to the oldest, each in volume order. Session only, like all of `/api/me`.
 
 ```json
 [{ "series_id": 7, "series_name": "One Piece", "library_id": 1, "volume": { "volume_id": "c07e…", "kind": "volume", "number": 108, "…": "…" }, "added_at": "2026-11-26T09:12:44.512Z" }]
@@ -45,9 +45,9 @@ Nouveautés des séries suivies par le compte : les tomes ajoutés depuis le sui
 
 ### `POST /api/me/new/seen`
 
-« Tout marquer comme vu » : plus aucun tome déjà là n'est nouveau pour le compte. **Réponse 204.**
+"Mark all as seen": no volume already there is new for the account anymore. **Response 204.**
 
-## Une série
+## A series
 
 ### `GET /api/series/{id}`
 
@@ -55,7 +55,7 @@ Nouveautés des séries suivies par le compte : les tomes ajoutés depuis le sui
 {
   "id": 7, "library_id": 1, "name": "One Piece", "folder": "One Piece",
   "metadata": { "title": "One Piece", "alt_titles": [], "summary": "…", "authors": [{ "name": "Eiichiro Oda", "story": true, "art": true }],
-    "genres": ["Aventure"], "tags": [], "year": 1997, "publisher": "Glénat", "age_rating": null,
+    "genres": ["Adventure"], "tags": [], "year": 1997, "publisher": "Viz", "age_rating": null,
     "publication_status": "ongoing", "volume_count": null, "links": [], "cover_page_id": null, "cover_image_id": null,
     "main_source": null, "right_to_left": true },
   "locked": ["summary"],
@@ -67,66 +67,66 @@ Nouveautés des séries suivies par le compte : les tomes ajoutés depuis le sui
 }
 ```
 
-- `metadata` : vue fusionnée, dans la langue du compte ([métadonnées](/guide/metadata)).
-- `locked` : champs édités, que les sources ne remplacent plus.
-- `sources` : état des sources web ([métadonnées](/api/metadata)).
-- `settings` : réglages de lecture appliqués pour le compte ; `*_override` : ce que la série impose (`null` : défaut de la bibliothèque, ou défaut global pour `page_turn`).
-- `followed` : série suivie par le compte ([nouveautés](#get-api-me-new)).
-- `to_read` : série dans « À lire » pour le compte.
-- `collections` : [collections](#collections) qui la contiennent, par nom.
-- `volumes` : dans l'ordre de lecture ; `kind` : `volume`, `chapter`, `special`, `unknown` ; `progress` absent si le tome n'a jamais été ouvert.
+- `metadata`: merged view, in the account's language ([metadata](/guide/metadata)).
+- `locked`: edited fields, that sources no longer replace.
+- `sources`: state of the web sources ([metadata](/api/metadata)).
+- `settings`: reading settings applied for the account; `*_override`: what the series imposes (`null`: library default, or global default for `page_turn`).
+- `followed`: the account follows the series ([new volumes](#get-api-me-new)).
+- `to_read`: the series is in the account's "To read" list.
+- `collections`: [collections](#collections) that hold it, by name.
+- `volumes`: in reading order; `kind`: `volume`, `chapter`, `special`, `unknown`; `progress` missing if the volume was never opened.
 
 ### `PATCH /api/series/{id}` <Badge text="admin" />
 
-Modifie les métadonnées. Chaque champ donné est **édité et verrouillé** (`null` compris) ; `unlock` rend des champs aux sources.
+Edits metadata. Each field given is **edited and locked** (`null` included); `unlock` hands fields back to the sources.
 
 ```json
-{ "summary": "Le résumé de la série…", "genres": ["Aventure", "Comédie"], "unlock": ["title"] }
+{ "summary": "The series summary…", "genres": ["Adventure", "Comedy"], "unlock": ["title"] }
 ```
 
-Champs : `title`, `alt_titles`, `summary`, `authors`, `genres`, `tags`, `year`, `publisher`, `age_rating`, `publication_status`, `volume_count` (nombre officiel de tomes, entier positif), `links`, `cover_page_id` (une page de la série), `cover_image_id`, `main_source`. **Réponse 200** : le détail de la série. **Erreurs** : 400 `invalid_body` (champ inconnu, valeur invalide, page d'une autre série).
+Fields: `title`, `alt_titles`, `summary`, `authors`, `genres`, `tags`, `year`, `publisher`, `age_rating`, `publication_status`, `volume_count` (official number of volumes, positive integer), `links`, `cover_page_id` (a page of the series), `cover_image_id`, `main_source`. **Response 200**: the series detail. **Errors**: 400 `invalid_body` (unknown field, invalid value, page of another series).
 
 ### `PATCH /api/series/{id}/settings`
 
-Réglages de lecture de la série pour le compte ; `null` revient au défaut.
+The series' reading settings for the account; `null` goes back to the default.
 
 ```json
 { "reading_mode": "vertical", "page_layout": null, "page_turn": "ltr" }
 ```
 
-`reading_mode` : `rtl`, `ltr`, `vertical` ; `page_layout` : `single`, `double`, `auto` ; `page_turn` : `reading`, `ltr`, `rtl`. **Réponse 200** : les réglages appliqués.
+`reading_mode`: `rtl`, `ltr`, `vertical`; `page_layout`: `single`, `double`, `auto`; `page_turn`: `reading`, `ltr`, `rtl`. **Response 200**: the settings applied.
 
 ### `PUT /api/series/{id}/read`
 
-« Marquer la série comme lue », pour le compte : chaque tome lisible passe à sa dernière page (un tome déjà lu garde la date de sa première lecture). **Réponse 200** : le détail de la série. **Erreur** : 404 `not_found`.
+"Mark the series as read", for the account: each readable volume goes to its last page (a volume already read keeps the date it was first read). **Response 200**: the series detail. **Error**: 404 `not_found`.
 
 ### `DELETE /api/series/{id}/read`
 
-« Marquer la série comme non lue », pour le compte : la progression de tous ses tomes est effacée. **Réponse 200** : le détail de la série. **Erreur** : 404 `not_found`.
+"Mark the series as unread", for the account: the progress of all its volumes is cleared. **Response 200**: the series detail. **Error**: 404 `not_found`.
 
 ### `PUT /api/series/{id}/follow`
 
-Suit la série pour le compte : ses tomes ajoutés ensuite apparaissent dans les [nouveautés](#get-api-me-new) ; ceux déjà là, non. Suivre deux fois ne change rien. **Réponse 204.** **Erreur** : 404 `not_found`.
+Follows the series for the account: volumes added afterwards show up in [new volumes](#get-api-me-new); those already there do not. Following twice changes nothing. **Response 204.** **Error**: 404 `not_found`.
 
 ### `DELETE /api/series/{id}/follow`
 
-Ne suit plus la série. **Réponse 204.** **Erreur** : 404 `not_found`.
+Stops following the series. **Response 204.** **Error**: 404 `not_found`.
 
 ### `PUT /api/series/{id}/to-read`
 
-Met la série dans « À lire », pour le compte ; déjà dedans, la date d'ajout ne change pas. Elle en sort d'elle-même dès qu'une de ses pages est lue, ou qu'elle est marquée lue. **Réponse 204.** **Erreur** : 404 `not_found`.
+Puts the series in "To read", for the account; if it is already there, the date it was added does not change. It leaves on its own as soon as one of its pages is read, or it is marked read. **Response 204.** **Error**: 404 `not_found`.
 
 ### `DELETE /api/series/{id}/to-read`
 
-Retire la série de « À lire ». **Réponse 204.** **Erreur** : 404 `not_found`.
+Removes the series from "To read". **Response 204.** **Error**: 404 `not_found`.
 
 ## Collections
 
-Collections partagées : un nom et des séries, gérés par l'administrateur, lus par tous les comptes. Un compte ne voit que les séries de ses bibliothèques, et pas une collection dont il ne voit aucune série ; l'administrateur les voit toutes, vides comprises.
+Shared collections: a name and some series, managed by the administrator, read by every account. An account only sees the series of its libraries, and not a collection where it sees no series; the administrator sees them all, empty ones included.
 
 ### `GET /api/collections`
 
-Par nom. `series_ids` : les séries visibles du compte ; titres, couvertures et tri viennent de la [liste des séries](#get-api-series).
+By name. `series_ids`: the series the account can see; titles, covers and sorting come from the [series list](#get-api-series).
 
 ```json
 [{ "id": 2, "name": "Shōnen", "series_ids": [7, 12] }]
@@ -138,20 +138,20 @@ Par nom. `series_ids` : les séries visibles du compte ; titres, couvertures et 
 { "name": "Shōnen" }
 ```
 
-Nom sans les espaces des bords, de 1 à 100 caractères, unique (majuscules et minuscules confondues, en ASCII seulement). **Réponse 201** : la collection, vide. **Erreurs** : 400 `invalid_name`, 409 `name_taken`.
+Name without surrounding spaces, 1 to 100 characters, unique (case-insensitive, for ASCII letters only). **Response 201**: the collection, empty. **Errors**: 400 `invalid_name`, 409 `name_taken`.
 
 ### `PATCH /api/collections/{id}` <Badge text="admin" />
 
-Renomme : `{ "name": "Nekketsu" }`. **Réponse 200** : la collection. **Erreurs** : 400 `invalid_name`, 404 `not_found`, 409 `name_taken`.
+Renames: `{ "name": "Nekketsu" }`. **Response 200**: the collection. **Errors**: 400 `invalid_name`, 404 `not_found`, 409 `name_taken`.
 
 ### `DELETE /api/collections/{id}` <Badge text="admin" />
 
-Supprime la collection, pas ses séries. **Réponse 204.** **Erreur** : 404 `not_found`.
+Deletes the collection, not its series. **Response 204.** **Error**: 404 `not_found`.
 
 ### `PUT /api/collections/{id}/series/{series_id}` <Badge text="admin" />
 
-Ajoute une série (déjà dedans : rien ne change). **Réponse 200** : la collection. **Erreur** : 404 `not_found` (collection ou série inconnue).
+Adds a series (already there: nothing changes). **Response 200**: the collection. **Error**: 404 `not_found` (unknown collection or series).
 
 ### `DELETE /api/collections/{id}/series/{series_id}` <Badge text="admin" />
 
-Retire une série. **Réponse 200** : la collection. **Erreur** : 404 `not_found`.
+Removes a series. **Response 200**: the collection. **Error**: 404 `not_found`.
