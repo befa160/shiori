@@ -60,7 +60,7 @@ rars = { version = "0.13", default-features = false }
 # PDF (phase 8) : analyse paresseuse et interprétation des pages, pur Rust. Les 14 polices
 # standard embarquées (300 Kio) font produire des glyphes au texte en Helvetica non inclus :
 # sans elles, ce texte visible échapperait au diagnostic `pdf_text_ignored`.
-hayro-interpret = { version = "0.9.0", default-features = false, features = ["embed-fonts"] }
+hayro-interpret = { version = "0.10.0", default-features = false, features = ["embed-fonts"] }
 crc32fast = "1.5"
 # Fixtures PDF du testkit.
 pdf-writer = "0.15"
