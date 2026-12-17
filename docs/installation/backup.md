@@ -1,18 +1,18 @@
-# Sauvegardes
+# Backups
 
-Tout ce qui compte (bibliothèques, progression, comptes, métadonnées, couvertures choisies) est dans la base `shiori.db`. Le cache n'a pas besoin de sauvegarde.
+Everything that matters (libraries, progress, accounts, metadata, chosen covers) is in the `shiori.db` database. The cache needs no backup.
 
-## Automatiques
+## Automatic
 
-Shiori sauvegarde sa base **tout seul, une fois par jour**, dans le dossier `backups` à côté d'elle (`/data/backups` avec Docker), et garde les 7 plus récentes. Il en fait aussi une avant chaque mise à jour du format de la base et avant chaque restauration (`shiori-avant-…`, jamais effacées d'office). Une sauvegarde est cohérente même Shiori allumé.
+Shiori backs up its database **on its own, once a day**, in the `backups` folder next to it (`/data/backups` with Docker), and keeps the 7 most recent. It also makes one before each update of the database format and before each restore (`shiori-avant-…`, never deleted automatically). A backup is consistent even while Shiori runs.
 
-**Administration → Données** montre le dossier, la fréquence et le nombre gardé, et permet de sauvegarder tout de suite, de télécharger ou de supprimer une sauvegarde.
+**Administration → Data** shows the folder, the frequency and how many are kept, and lets you back up right away, download or delete a backup.
 
-Options : `--backup-dir` / `SHIORI_BACKUP_DIR`, `--backup-every-hours` / `SHIORI_BACKUP_EVERY_HOURS` (24, 0 pour aucune), `--backup-keep` / `SHIORI_BACKUP_KEEP` (7). `shiori backup` en fait une à la demande (`docker compose exec shiori shiori backup`).
+Options: `--backup-dir` / `SHIORI_BACKUP_DIR`, `--backup-every-hours` / `SHIORI_BACKUP_EVERY_HOURS` (24, 0 for none), `--backup-keep` / `SHIORI_BACKUP_KEEP` (7). `shiori backup` makes one on request (`docker compose exec shiori shiori backup`).
 
-## Vers le cloud
+## To the cloud
 
-Votre outil de sauvegarde (Backrest, restic, Duplicati…) n'a qu'à copier ce dossier ; chaque fichier y est complet (écrit sous un nom temporaire puis renommé). Exemple avec Backrest dans Docker : montez le volume de Shiori en lecture seule dans son conteneur, puis créez un plan sur `/userdata/shiori/backups`.
+Your backup tool (Backrest, restic, Duplicati…) only has to copy that folder; each file in it is complete (written under a temporary name, then renamed). Example with Backrest in Docker: mount Shiori's volume read-only in its container, then create a plan on `/userdata/shiori/backups`.
 
 ```yaml
 services:
@@ -22,15 +22,15 @@ services:
 volumes:
   shiori-data:
     external: true
-    name: shiori_shiori-data # nom réel : docker volume ls
+    name: shiori_shiori-data # real name: docker volume ls
 ```
 
 ::: warning
-Les sauvegardes contiennent les empreintes des mots de passe et les secrets de double authentification : gardez-les chiffrées (Backrest et restic le font).
+Backups contain password hashes and two-factor secrets: keep them encrypted (Backrest and restic do).
 :::
 
-## Restaurer
+## Restoring
 
-Dans **Administration → Données** : le bouton de restauration d'une sauvegarde de la liste, ou **Restaurer depuis un fichier…** pour une sauvegarde récupérée ailleurs. Shiori vérifie le fichier, le met au format de sa version, sauvegarde d'abord la base actuelle, puis la remplace sans redémarrer. Tout le monde doit ensuite se reconnecter, avec les comptes et mots de passe de la sauvegarde ; les jetons d'API reviennent eux aussi à leur état d'alors. Une sauvegarde d'une version plus récente de Shiori est refusée : mettez Shiori à jour d'abord.
+In **Administration → Data**: the restore button of a backup in the list, or **Restore from a file…** for a backup recovered elsewhere. Shiori checks the file, brings it to its version's format, first backs up the current database, then replaces it without restarting. Everyone then signs in again, with the accounts and passwords of the backup; API tokens also go back to their state at that time. A backup from a newer version of Shiori is refused: update Shiori first.
 
-Si Shiori ne démarre plus : arrêtez-le, remplacez `shiori.db` par une sauvegarde, **supprimez `shiori.db-wal` et `shiori.db-shm`** s'ils existent, relancez.
+If Shiori no longer starts: stop it, replace `shiori.db` with a backup, **delete `shiori.db-wal` and `shiori.db-shm`** if they exist, start it again.

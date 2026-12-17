@@ -1,16 +1,16 @@
-# En cas de problème
+# Troubleshooting
 
-| Symptôme | Que faire |
+| Symptom | What to do |
 |---|---|
-| **Mot de passe oublié** | L'administrateur en donne un nouveau dans **Administration → Comptes**. Pour l'administrateur lui-même : `shiori user password <nom>` (Docker : `docker compose exec shiori shiori user password <nom>`), qui ferme aussi ses sessions. |
-| **Téléphone de la double authentification perdu** | Un **code de secours** (donnés à l'activation, chacun sert une fois). Sinon, un administrateur la retire (**Administration → Comptes**, ou `shiori user totp-reset <nom>`). |
-| **« Trop d'essais »** | Après plusieurs mots de passe faux, Shiori fait patienter, de plus en plus longtemps (15 minutes au plus). |
-| **Jeton d'installation introuvable** | Il n'est demandé que tant qu'aucun compte n'existe ; il s'affiche à chaque démarrage dans la fenêtre de Shiori ou dans `docker compose logs shiori`. |
-| **« nom d'hôte non autorisé »** | Vous ouvrez Shiori par un nom ou une adresse qu'il ne connaît pas : ajoutez-le à `--allowed-host` / `SHIORI_ALLOWED_HOSTS`. |
-| **Docker, « unable to open database file »** | Un dossier de l'hôte monté sur `/data` appartient à root. Gardez les volumes nommés du `compose.yaml`, ou donnez ce dossier à l'utilisateur du conteneur (`user:`). |
-| **Une série manque ou est mal découpée** | Voir [Ranger ses fichiers](/guide/libraries#ranger-ses-fichiers) et le journal du scan (**Administration → Historique et options**). |
-| **Un tome est en erreur** | Son menu → **Problèmes du scan**, ou **Administration → Santé des bibliothèques** ; chaque code est expliqué dans [codes de diagnostic](/guide/diagnostics). |
-| **Un fichier ajouté n'apparaît pas** | La surveillance attend 30 s de calme après le dernier changement. Sur un partage réseau ou avec Docker Desktop, les changements faits ailleurs ne sont pas signalés : lancez un scan, ou attendez le scan complet périodique. |
-| **Le scan échoue « dossier démonté ? »** | Le dossier de la bibliothèque est vide ou illisible alors que la base y connaît des fichiers : Shiori refuse de tout retirer. Remontez le disque ou le partage, puis relancez. |
-| **L'application ne s'installe pas, pas de hors-ligne** | Il faut une adresse HTTPS (ou `localhost`) : voir [Réseau et HTTPS](/installation/network). |
-| **Linux : « ne peut pas être surveillé »** au journal | Trop de dossiers pour la limite d'inotify : augmentez `fs.inotify.max_user_watches` (`sysctl`). Le scan complet périodique continue de toute façon. |
+| **Forgotten password** | The administrator gives a new one in **Administration → Accounts**. For the administrator themselves: `shiori user password <name>` (Docker: `docker compose exec shiori shiori user password <name>`), which also closes their sessions. |
+| **Lost two-factor phone** | A **recovery code** (given when turning it on, each works once). Otherwise, an administrator removes it (**Administration → Accounts**, or `shiori user totp-reset <name>`). |
+| **"Too many attempts"** | After several wrong passwords, Shiori makes you wait, longer and longer (15 minutes at most). |
+| **Setup token not found** | It is only asked while no account exists; it is printed at every start in Shiori's window or in `docker compose logs shiori`. |
+| **"host name not allowed"** | You open Shiori with a name or address it does not know: add it to `--allowed-host` / `SHIORI_ALLOWED_HOSTS`. |
+| **Docker, "unable to open database file"** | A host folder mounted on `/data` belongs to root. Keep the named volumes of `compose.yaml`, or give that folder to the container's user (`user:`). |
+| **A series is missing or badly split** | See [Organizing your files](/guide/libraries#organizing-your-files) and the scan log (**Administration → History and options**). |
+| **A volume is in error** | Its menu → **Scan issues**, or **Administration → Library health**; each code is explained in [diagnostic codes](/guide/diagnostics). |
+| **An added file does not show up** | Watching waits for 30 s of calm after the last change. On a network share or with Docker Desktop, changes made elsewhere are not reported: start a scan, or wait for the periodic full scan. |
+| **The scan fails "unmounted folder?"** | The library's folder is empty or unreadable while the database knows files in it: Shiori refuses to remove everything. Mount the disk or share again, then start again. |
+| **The app does not install, no offline** | It needs an HTTPS address (or `localhost`): see [Network and HTTPS](/installation/network). |
+| **Linux: "cannot be watched"** in the log | Too many folders for the inotify limit: raise `fs.inotify.max_user_watches` (`sysctl`). The periodic full scan keeps working anyway. |

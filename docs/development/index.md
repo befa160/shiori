@@ -1,15 +1,15 @@
-# Contribuer
+# Contributing
 
-Shiori est une réécriture « clean room » : ne jamais copier ni s'inspirer du code de Kavita (GPL). Les règles complètes sont dans [CLAUDE.md](https://github.com/befa160/shiori/blob/main/CLAUDE.md), la roadmap vivante dans [ROADMAP.md](https://github.com/befa160/shiori/blob/main/ROADMAP.md).
+Shiori is a "clean room" rewrite: never copy nor take inspiration from Kavita's code (GPL). The complete rules are in [CLAUDE.md](https://github.com/befa160/shiori/blob/main/CLAUDE.md), the living roadmap in [ROADMAP.md](https://github.com/befa160/shiori/blob/main/ROADMAP.md) (both in French).
 
-## Prérequis
+## Requirements
 
-- Rust stable (fixé par `backend/rust-toolchain.toml`, installé par `rustup`).
-- Node.js courant (`web/.node-version`, aujourd'hui 26).
+- Stable Rust (pinned by `backend/rust-toolchain.toml`, installed by `rustup`).
+- Current Node.js (`web/.node-version`, 26 today).
 
-## Commandes
+## Commands
 
-Backend (depuis `backend/`) :
+Backend (from `backend/`):
 
 ```bash
 cargo build
@@ -19,18 +19,18 @@ cargo fmt --all
 cargo run -p shiori -- serve
 ```
 
-Front (depuis `web/`) :
+Front end (from `web/`):
 
 ```bash
 npm ci
-npm run dev      # Vite, avec un `shiori serve` lancé à côté
-npm run build    # vérification de types comprise
+npm run dev      # Vite, with a `shiori serve` running next to it
+npm run build    # type checking included
 npm run lint
 npx vitest run --coverage
-npm run e2e      # Playwright contre un vrai serveur (une fois : npx playwright install chromium)
+npm run e2e      # Playwright against a real server (once: npx playwright install chromium)
 ```
 
-Documentation (depuis `docs/`) :
+Documentation (from `docs/`):
 
 ```bash
 npm ci
@@ -38,15 +38,15 @@ npm run dev      # http://localhost:5173/shiori/
 npm run build
 ```
 
-## Règles de travail
+## Working rules
 
-- Une branche et une PR par lot (`feat/…`, `fix/…`, `docs/…`…), jamais de commit direct sur `main`.
-- Avant chaque commit : clippy sans avertissement, `cargo fmt` propre, tests verts, build du front.
-- Couverture d'au moins 80 % des lignes et des branches, Rust et front ; une branche difficile à atteindre se teste quand même.
-- Toujours les dernières versions stables des dépendances.
-- Interface : aucun texte en dur (catalogues `fr.ts` et `en.ts`), jamais de couleur en dur, captures aux quatre tailles.
-- Documentation : toute page existe en français (racine) et en anglais (`docs/en/`).
+- One branch and one PR per batch (`feat/…`, `fix/…`, `docs/…`…), never a direct commit on `main`.
+- Before each commit: clippy without warnings, clean `cargo fmt`, green tests, front-end build.
+- Coverage of at least 80% of lines and branches, Rust and front end; a branch that is hard to reach is tested anyway.
+- Always the latest stable versions of dependencies.
+- Interface: no hard-coded text (`fr.ts` and `en.ts` catalogs), never a hard-coded color, screenshots at four sizes.
+- Documentation: every page exists in English (root) and French (`docs/fr/`).
 
-## Publier une version
+## Releasing
 
-Un tag `vX.Y.Z` sur `main` lance `release.yml` : binaires, archives, `SHA256SUMS`, image Docker `ghcr.io/befa160/shiori`. La documentation est publiée à chaque fusion sur `main` par `docs.yml`.
+A `vX.Y.Z` tag on `main` starts `release.yml`: binaries, archives, `SHA256SUMS`, `ghcr.io/befa160/shiori` Docker image. The documentation is published at each merge into `main` by `docs.yml`.

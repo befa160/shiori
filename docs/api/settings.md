@@ -1,10 +1,10 @@
-# Réglages
+# Settings
 
-Réglages de l'instance : défauts des comptes et comportement du serveur.
+Instance settings: account defaults and server behavior.
 
 ### `GET /api/settings`
 
-Lisible par tout compte connecté.
+Readable by any signed-in account.
 
 ```json
 {
@@ -13,24 +13,24 @@ Lisible par tout compte connecté.
 }
 ```
 
-| Champ | Valeurs | |
+| Field | Values | |
 |---|---|---|
-| `language` | `fr`, `en`, `null` | défaut des comptes ; `null` : langue du navigateur |
-| `page_turn` | `reading`, `ltr`, `rtl` | sens pour tourner les pages par défaut |
-| `theme` | `system`, `dark`, `light`, `oled`, `sepia` | thème par défaut |
-| `metadata_online` | booléen | sources web autorisées (désactivées par défaut) |
-| `metadata_sources` | `["anilist", "mangadex", "wikipedia", "mangaupdates", "comicvine"]`, `null` | ordre des sources ; `null` : d'après la langue |
-| `metadata_adult` | booléen | fiches pour adultes permises dans les recherches |
-| `full_scan_hours` | 0, 1, 6, 24 | scan complet de toutes les bibliothèques toutes les N heures ; 0 : jamais |
-| `metadata_refresh_days` | 0, 7, 30 | fiches web liées relues quand elles ont plus de N jours, par tranches de 100 par heure ; 0 : jamais (par défaut) |
-| `comicvine_key_set` | booléen | une clé Comic Vine est enregistrée (la clé n'est jamais renvoyée) |
+| `language` | `fr`, `en`, `null` | account default; `null`: browser language |
+| `page_turn` | `reading`, `ltr`, `rtl` | default page-turn direction |
+| `theme` | `system`, `dark`, `light`, `oled`, `sepia` | default theme |
+| `metadata_online` | boolean | web sources allowed (off by default) |
+| `metadata_sources` | `["anilist", "mangadex", "wikipedia", "mangaupdates", "comicvine"]`, `null` | order of sources; `null`: from the language |
+| `metadata_adult` | boolean | adult entries allowed in searches |
+| `full_scan_hours` | 0, 1, 6, 24 | full scan of all libraries every N hours; 0: never |
+| `metadata_refresh_days` | 0, 7, 30 | linked web entries read again once more than N days old, in batches of 100 per hour; 0: never (default) |
+| `comicvine_key_set` | boolean | a Comic Vine key is saved (the key is never returned) |
 
 ### `PUT /api/settings` <Badge text="admin" />
 
-Mise à jour partielle : un champ absent est inchangé ; seuls `language`, `metadata_sources` et `comicvine_key` acceptent `null`. `comicvine_key` (écriture seulement) : la clé d'API Comic Vine, 1 à 128 lettres ou chiffres, `null` pour l'effacer ; gardée en base (donc dans les sauvegardes), jamais renvoyée. Un corps vide est refusé.
+Partial update: a missing field is unchanged; only `language`, `metadata_sources` and `comicvine_key` accept `null`. `comicvine_key` (write only): the Comic Vine API key, 1 to 128 letters or digits, `null` to clear it; kept in the database (so in backups), never returned. An empty body is refused.
 
 ```json
 { "metadata_online": true, "full_scan_hours": 6 }
 ```
 
-**Réponse 200** : les réglages. **Erreurs** : 400 `invalid_body` (valeur hors liste, `null` interdit, source en double, corps vide).
+**Response 200**: the settings. **Errors**: 400 `invalid_body` (value outside the list, forbidden `null`, duplicate source, empty body).

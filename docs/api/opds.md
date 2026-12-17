@@ -1,45 +1,45 @@
-# Catalogue OPDS
+# OPDS catalog
 
-Flux Atom **OPDS 1.2** sous `/api/opds`, en lecture seule, pour une autre application. Guide : [lire dans une autre application](/guide/other-apps).
+**OPDS 1.2** Atom feeds under `/api/opds`, read-only, for another app. Guide: [reading in another app](/guide/other-apps).
 
-## Authentification
+## Authentication
 
-Un [jeton d'API](/api/account#jetons-d-api), et rien d'autre : ni cookie ni jeton de session.
+An [API token](/api/account#api-tokens), and nothing else: neither cookie nor session token.
 
-| En-tête | Valeur |
+| Header | Value |
 |---|---|
-| `Authorization: Basic …` | nom libre, jeton comme mot de passe |
-| `Authorization: Bearer shiori_t_…` | le jeton |
+| `Authorization: Basic …` | any name, token as the password |
+| `Authorization: Bearer shiori_t_…` | the token |
 
-Sans jeton valide : 401 `unauthenticated`, avec `WWW-Authenticate: Basic`. `Basic` n'est accepté que sous `/api/opds`.
+Without a valid token: 401 `unauthenticated`, with `WWW-Authenticate: Basic`. `Basic` is only accepted under `/api/opds`.
 
 ```bash
 curl -u "koreader:shiori_t_…" https://shiori.example/api/opds
 ```
 
-## Flux
+## Feeds
 
-Titres dans la langue du compte, bibliothèques du compte seulement. Les flux paginés ont 50 entrées par page et un lien `rel="next"` tant qu'il en reste.
+Titles in the account's language, the account's libraries only. Paginated feeds have 50 entries per page and a `rel="next"` link while some remain.
 
-| Route | Contenu |
+| Route | Content |
 |---|---|
-| `GET /api/opds` | racine |
-| `GET /api/opds/series` | séries ; `library`, `collection` (identifiants), `to_read=true`, `q` (recherche), `page` |
-| `GET /api/opds/series/{id}` | tomes d'une série, dans son ordre ; `page` |
-| `GET /api/opds/continue` | « Continuer la lecture », 50 entrées au plus |
-| `GET /api/opds/new` | nouveautés des séries suivies ; `page` |
-| `GET /api/opds/search.xml` | description OpenSearch |
+| `GET /api/opds` | root |
+| `GET /api/opds/series` | series; `library`, `collection` (identifiers), `to_read=true`, `q` (search), `page` |
+| `GET /api/opds/series/{id}` | volumes of a series, in its order; `page` |
+| `GET /api/opds/continue` | "Continue reading", 50 entries at most |
+| `GET /api/opds/new` | new volumes of followed series; `page` |
+| `GET /api/opds/search.xml` | OpenSearch description |
 
-**Erreurs** : 400 `invalid_query` ou `invalid_id`, 404 `not_found` (aussi pour ce que le compte ne voit pas).
+**Errors**: 400 `invalid_query` or `invalid_id`, 404 `not_found` (also for what the account cannot see).
 
-## Fichiers et images
+## Files and images
 
 ### `GET /api/opds/volumes/{id}/file`
 
-Le fichier d'origine, en flux, avec reprise (`Range`). Types : `application/vnd.comicbook+zip`, `application/vnd.comicbook-rar` ou `application/pdf`.
+The original file, streamed, resumable (`Range`). Types: `application/vnd.comicbook+zip`, `application/vnd.comicbook-rar` or `application/pdf`.
 
-**Erreurs** : 404 `not_found`, 409 `volume_changed` (fichier modifié depuis le scan), 410 `volume_unavailable` (fichier disparu).
+**Errors**: 404 `not_found`, 409 `volume_changed` (file modified since the scan), 410 `volume_unavailable` (file gone).
 
 ### `GET /api/opds/pages/{id}/image`, `GET /api/opds/covers/{id}`
 
-Les mêmes réponses que [`/api/pages/{id}/image` et `/api/covers/{id}`](/api/volumes), pour les couvertures du catalogue.
+The same responses as [`/api/pages/{id}/image` and `/api/covers/{id}`](/api/volumes), for the catalog's covers.

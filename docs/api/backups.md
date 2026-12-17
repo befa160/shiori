@@ -1,10 +1,10 @@
-# Sauvegardes
+# Backups
 
-Routes **admin** de **Administration → Données**.
+**Admin** routes of **Administration → Data**.
 
 ### `GET /api/admin/storage`
 
-Chemins complets sur le serveur.
+Full paths on the server.
 
 ```json
 { "database": "/data/shiori.db", "cache": "/cache" }
@@ -16,39 +16,39 @@ Chemins complets sur le serveur.
 { "dir": "/data/backups", "every_hours": 24, "keep": 7, "files": [{ "name": "shiori-20261118-030000.db", "size": 5242880, "modified_ms": 1795143600000 }] }
 ```
 
-`every_hours` : `null` sans sauvegarde périodique.
+`every_hours`: `null` without periodic backups.
 
 ### `POST /api/admin/backups`
 
-Une sauvegarde tout de suite (cohérente, Shiori allumé). **Réponse 201** : le fichier créé.
+A backup right away (consistent, Shiori running). **Response 201**: the file created.
 
-### `GET /api/admin/backups/{nom}`
+### `GET /api/admin/backups/{name}`
 
-Télécharge une sauvegarde.
+Downloads a backup.
 
-### `DELETE /api/admin/backups/{nom}`
+### `DELETE /api/admin/backups/{name}`
 
-**Réponse 204**.
+**Response 204**.
 
 ### `POST /api/admin/backups/upload`
 
-Téléverse une sauvegarde récupérée ailleurs : le fichier SQLite en **corps brut** (pas de formulaire). L'en-tête SQLite est exigé. **Réponse 200** : le fichier rangé dans le dossier des sauvegardes. **Erreurs** : 422 `invalid_backup` (pas une base SQLite), 400 `invalid_body` (envoi interrompu).
+Uploads a backup recovered elsewhere: the SQLite file as a **raw body** (not a form). The SQLite header is required. **Response 200**: the file stored in the backup folder. **Errors**: 422 `invalid_backup` (not an SQLite database), 400 `invalid_body` (upload cut off).
 
-### `POST /api/admin/backups/{nom}/restore`
+### `POST /api/admin/backups/{name}/restore`
 
-Remplace la base par cette sauvegarde, sans redémarrer.
+Replaces the database with this backup, without restarting.
 
 ```mermaid
 sequenceDiagram
-  participant A as Administrateur
+  participant A as Administrator
   participant S as Shiori
-  A->>S: POST /api/admin/backups/{nom}/restore
-  S->>S: vérifie le fichier (intégrité, migrations)
-  S->>S: le met au schéma de cette version
-  S->>S: sauvegarde la base actuelle (shiori-avant-restauration-…)
-  S->>S: remplace chaque table en une transaction
-  S->>S: efface toutes les sessions
-  S-->>A: 204, tout le monde se reconnecte
+  A->>S: POST /api/admin/backups/{name}/restore
+  S->>S: checks the file (integrity, migrations)
+  S->>S: brings it to this version's schema
+  S->>S: backs up the current database (shiori-avant-restauration-…)
+  S->>S: replaces each table in one transaction
+  S->>S: deletes every session
+  S-->>A: 204, everyone signs in again
 ```
 
-**Erreurs** : 409 `scan_already_running` (attendre la fin du scan ou l'annuler), 409 `identify_running` (identification web en cours : attendre sa fin), 422 `invalid_backup`, 422 `backup_too_new` (sauvegarde d'une version plus récente : mettre Shiori à jour d'abord).
+**Errors**: 409 `scan_already_running` (wait for the scan to end or cancel it), 409 `identify_running` (web identification running: wait for it to end), 422 `invalid_backup`, 422 `backup_too_new` (backup from a newer version: update Shiori first).

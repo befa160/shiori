@@ -1,20 +1,20 @@
 # Frontend
 
-- **React 19**, TypeScript, Vite, Tailwind, composants shadcn/ui (Radix), TanStack Query pour les données, React Router.
-- **i18n** : `react-i18next`, aucun texte en dur ; `fr.ts` est la source, `en.ts` est typé dessus (une clé manquante casse le build). Erreurs de l'API et codes de scan traduits d'après leur code stable.
-- **Thèmes** : jetons CSS au format shadcn dans `index.css`, un bloc `[data-theme]` par thème (sombre, clair, noir OLED, sépia), appliqués par `src/lib/theme.ts` ; contrastes mesurés par `theme.test.ts`. Règles : [DESIGN_SYSTEM.md](https://github.com/befa160/shiori/blob/main/DESIGN_SYSTEM.md).
-- **Navigation** : barre latérale à partir du breakpoint `lg`, barre d'onglets en bas en dessous ; zones sûres (`env(safe-area-inset-*)`) pour la PWA.
+- **React 19**, TypeScript, Vite, Tailwind, shadcn/ui components (Radix), TanStack Query for data, React Router.
+- **i18n**: `react-i18next`, no hard-coded text; `fr.ts` is the source, `en.ts` is typed on it (a missing key breaks the build). API errors and scan codes translated from their stable code.
+- **Themes**: CSS tokens in shadcn format in `index.css`, one `[data-theme]` block per theme (dark, light, OLED black, sepia), applied by `src/lib/theme.ts`; contrasts measured by `theme.test.ts`. Rules: [DESIGN_SYSTEM.md](https://github.com/befa160/shiori/blob/main/DESIGN_SYSTEM.md).
+- **Navigation**: sidebar from the `lg` breakpoint, bottom tab bar below; safe areas (`env(safe-area-inset-*)`) for the PWA.
 
-## Lecteur
+## Reader
 
-- Vues calculées à partir des dimensions du scan (doubles pages, moitiés de doubles pages) : le lecteur n'infère rien à la volée.
-- Préchargement des deux vues suivantes et de la précédente (mesuré sur 4G lente).
-- Webtoon virtualisé (`@tanstack/react-virtual`), la place de chaque bande réservée d'après ses dimensions.
-- Progression enregistrée 1 s après le dernier changement et à la fermeture.
-- Une page en erreur affiche le message traduit de l'API à sa place.
+- Views computed from the scan's dimensions (double pages, halves of spreads): the reader infers nothing on the fly.
+- Preloads the next two views and the previous one (measured on slow 4G).
+- Virtualized webtoon (`@tanstack/react-virtual`), each strip's space reserved from its dimensions.
+- Progress saved 1 s after the last change and on close.
+- An erroneous page shows the translated API message in its place.
 
-## PWA et hors ligne
+## PWA and offline
 
-- **Manifeste** demandé avec les identifiants (reverse proxy avec mot de passe).
-- **Service worker** fait main (`public/sw.js`) : pages et couvertures en cache borné, fichiers `assets/` gardés, navigations jamais interceptées en ligne (le navigateur garde la main sur l'authentification du proxy), dernière interface servie hors ligne, reste de l'API toujours demandé au serveur. Seules les réponses 200 sont gardées.
-- **Tomes téléchargés** (`src/offline/`) : un tome = les réponses JSON que lit le lecteur et chaque page à la taille de l'écran en portrait, dans le cache `shiori-offline-v1`, jamais vidé seul ; le service worker les sert sans réseau. Page par page : aucune requête au-delà de quelques Mo. Progression hors ligne gardée sur l'appareil et envoyée au retour du réseau.
+- **Manifest** requested with credentials (reverse proxy with a password).
+- Hand-written **service worker** (`public/sw.js`): pages and covers in a bounded cache, `assets/` files kept, navigations never intercepted online (the browser keeps control of the proxy's authentication), last interface served offline, the rest of the API always asked from the server. Only 200 responses are kept.
+- **Downloaded volumes** (`src/offline/`): a volume = the JSON responses the reader reads and each page at the screen size in portrait, in the `shiori-offline-v1` cache, never emptied on its own; the service worker serves them without a network. Page by page: no request above a few MB. Offline progress kept on the device and sent when the network is back.

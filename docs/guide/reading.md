@@ -1,73 +1,73 @@
-# Lire
+# Reading
 
-## Le lecteur
+## The reader
 
-Le lecteur occupe tout l'écran. Les commandes s'affichent d'un **tap au centre** (ou avec Tab au clavier).
+The reader fills the screen. Controls appear with a **tap in the middle** (or Tab on a keyboard).
 
-![Lecteur plein écran, commandes affichées : retour, titre, marque-pages, Affichage et curseur des pages](/screens/fr/ecran_lecteur.jpg)
+![Full-screen reader with its controls shown: back, title, bookmarks, Display and page slider](/screens/en/ecran_lecteur.jpg)
 
-| Geste | Effet |
+| Gesture | Effect |
 |---|---|
-| Tap à gauche ou à droite, balayage | page précédente ou suivante, selon le sens choisi |
-| Flèches, Page suivante, Espace, Début, Fin | idem au clavier |
-| Pincement (au doigt) | zoom du navigateur, progressif ; on s'y déplace au doigt, et aucun geste ne tourne la page tant qu'elle est agrandie |
-| Double-clic au centre (à la souris) | zoom ×2 à l'endroit cliqué ; on s'y déplace en glissant, un clic ne tourne pas la page ; double-clic, Échap ou page tournée pour en sortir |
-| Curseur des commandes | aller à n'importe quelle page |
+| Tap left or right, swipe | previous or next page, depending on the chosen direction |
+| Arrows, Page Down, Space, Home, End | the same on a keyboard |
+| Pinch (finger) | the browser's own zoom, gradual; you move around with a finger, and no gesture turns the page while it is enlarged |
+| Double-click in the middle (mouse) | 2× zoom where you clicked; drag to move around, a click does not turn the page; double-click, Escape or turning the page leaves it |
+| Slider in the controls | go to any page |
 
-Le panneau **Affichage** règle, pour la série :
+The **Display** panel sets, for the series:
 
-- le **sens de lecture** (manga, BD, webtoon) ;
-- la **disposition** : page simple, double page, ou automatique (double en paysage) ; en page simple, une double page est coupée en deux moitiés lues dans l'ordre ;
-- le sens pour **tourner les pages** (« comme le sens de lecture », ou toucher à droite / à gauche pour avancer), avec un défaut général dans l'administration et dans les préférences du compte.
+- the **reading direction** (manga, comics, webtoon);
+- the **layout**: single page, double page, or automatic (double in landscape); in single page, a double-page spread is split into two halves read in order;
+- the direction to **turn pages** ("like the reading direction", or tap right / left to go forward), with a general default in the administration and in the account preferences.
 
-Il règle aussi la **luminosité** des pages (de 30 % à 100 %), pour lire le soir : un voile assombrit les pages, pas les commandes. Elle est retenue par appareil, pas pour la série ni pour le compte : la tablette du soir garde son réglage sans toucher à celui du téléphone.
+It also sets the pages' **brightness** (30 % to 100 %), for reading in the evening: a veil darkens the pages, not the controls. It is kept per device, not for the series or the account: the evening tablet keeps its setting without changing the phone's.
 
-![Panneau Affichage du lecteur : sens de lecture, tourner les pages, disposition, doubles pages, luminosité](/screens/fr/ecran_lecteur_affichage.jpg)
+![Reader Display panel: reading direction, turning pages, layout, spreads, brightness](/screens/en/ecran_lecteur_affichage.jpg)
 
-La page lue est enregistrée sur le serveur et suit d'un appareil à l'autre. En fin de tome, Shiori propose le tome suivant ; s'il est en erreur au dernier scan, le bouton le dit (« Tome suivant (en erreur) »), et le tome affiche ses pages illisibles en erreur.
+The page you read is saved on the server and follows you from one device to another. At the end of a volume, Shiori offers the next one; if it had errors at the last scan, the button says so ("Next volume (has errors)"), and that volume shows its unreadable pages as errors.
 
-Une page abîmée dans l'archive affiche une **erreur explicite à sa place**, jamais une autre image. Si le fichier a changé depuis le scan, le lecteur le dit et demande un nouveau scan.
+A damaged page in the archive shows an **explicit error in its place**, never another image. If the file changed since the scan, the reader says so and asks for a new scan.
 
-## Marque-pages
+## Bookmarks
 
-Dans la barre du lecteur, le bouton **Marquer cette page** pose un marque-page sur la page affichée (en double page, la première dans le sens de lecture) ; appuyé de nouveau, il le retire, et « Annuler » le remet avec sa note. Le bouton voisin ouvre les **marque-pages du tome** : aller à la page, écrire une note (500 caractères au plus), retirer. La page d'une série les rassemble dans une section **Marque-pages**, repliée, dans l'ordre de lecture. Ils sont propres à chaque compte et suivent ses appareils ; hors ligne, ils se consultent sans se modifier. Un fichier modifié emporte ses marque-pages, comme sa progression.
+In the reader's bar, the **Bookmark this page** button puts a bookmark on the page shown (on a double page, the first one in reading order); pressed again, it removes it, and "Undo" puts it back with its note. The button next to it opens the **volume bookmarks**: go to the page, write a note (500 characters at most), remove. A series page gathers them in a **Bookmarks** section, collapsed, in reading order. They belong to each account and follow its devices; offline, they can be read but not changed. A modified file takes its bookmarks away, like its progress.
 
-## Pages adaptées à l'écran
+## Pages fitted to the screen
 
-Les pages sont servies à la largeur de l'écran (en pixels réels), en AVIF, et gardées en cache sur le serveur et sur l'appareil. Une page plus étroite que l'écran est servie telle quelle, jamais agrandie. Les quatre pages suivantes sont préchargées (deux sur une connexion lente ou en économie de données), et le serveur prépare d'avance les cinq suivantes : feuilleter vite ne fait plus attendre l'encodage de chaque page.
+Pages are served at the width of the screen (in real pixels), in AVIF, and kept in cache on the server and on the device. A page narrower than the screen is served as is, never enlarged. The next four pages are preloaded (two on a slow connection or with data saver on), and the server prepares the next five in advance: flipping quickly no longer waits for each page to be encoded.
 
-## Lire hors ligne
+## Reading offline
 
-Un tome peut être **gardé sur l'appareil** pour lire sans réseau. Depuis la page d'une série : menu d'un tome → **Télécharger pour lire hors ligne**, ou **Télécharger la série** pour tous les tomes qui manquent.
+A volume can be **kept on the device** to read without a network. From a series page: a volume's menu → **Download to read offline**, or **Download series** for all the missing volumes.
 
-- Les pages sont téléchargées une par une, à la taille de l'écran de cet appareil : un tome pèse nettement moins que son archive.
-- **Tomes téléchargés** (barre latérale, administration, ou le lien de l'avis « Hors ligne ») liste les tomes gardés, leur taille et la place disponible ; c'est par là qu'on les ouvre sans réseau. Sur un appareil partagé, chaque compte ne voit que les tomes qu'il a téléchargés ; un tome téléchargé par deux comptes n'est gardé qu'une fois.
-- La page lue hors ligne est envoyée au serveur dès le retour du réseau, avec son heure : elle ne remplace pas une page lue depuis sur un autre appareil.
-- Un téléchargement interrompu (application fermée) reprend au lancement suivant ; une coupure de réseau le met en pause, et la file repart seule au retour du réseau (ou du serveur, essayé de nouveau toutes les 30 secondes).
-- Installez l'application **depuis le navigateur où vous lisez, à l'adresse habituelle**, et ouvrez-la une fois en ligne avant de partir. Une autre adresse ou un autre navigateur (Samsung Internet au lieu de Chrome, par exemple), c'est une autre application, avec son propre stockage. Si la lecture hors ligne ne peut pas marcher sur cette installation, **Tomes téléchargés** le dit et le téléchargement est refusé.
+- Pages are downloaded one by one, at the screen size of this device: a volume weighs much less than its archive.
+- **Downloaded volumes** (sidebar, administration, or the link in the "Offline" notice) lists the kept volumes, their size and the space available; that is where you open them without a network. On a shared device, each account only sees the volumes it downloaded; a volume downloaded by two accounts is kept only once.
+- The page read offline is sent to the server as soon as the network is back, with its time: it does not replace a page read since on another device.
+- An interrupted download (app closed) resumes at the next launch; a network outage pauses it, and the queue starts again on its own when the network (or the server, tried again every 30 seconds) is back.
+- Install the app **from the browser you read in, at your usual address**, and open it once online before leaving. Another address or another browser (Samsung Internet instead of Chrome, for example) is another app, with its own storage. If offline reading cannot work on this installation, **Downloaded volumes** says so and downloads are refused.
 
-![Page Tomes téléchargés : place utilisée et tome gardé](/screens/fr/ecran_telecharges.jpg)
+![Downloaded volumes page: space used and a kept volume](/screens/en/ecran_telecharges.jpg)
 
-Hors téléchargements, l'application garde aussi les pages déjà vues : revenir en arrière ou une courte coupure ne redemandent rien au réseau.
+Outside downloads, the app also keeps the pages already seen: going back or a short outage asks nothing from the network.
 
 ::: warning HTTPS
-L'installation de l'application, la lecture hors ligne et les tomes téléchargés demandent une adresse **HTTPS** (ou `localhost`). Voir [Réseau et HTTPS](/installation/network).
+Installing the app, offline reading and downloaded volumes need an **HTTPS** address (or `localhost`). See [Network and HTTPS](/installation/network).
 :::
 
-## Statistiques de lecture
+## Reading statistics
 
-**Statistiques** (barre latérale, ou page **Compte** sur téléphone et tablette) montre ce que **votre compte** a lu : personne d'autre ne les voit, pas même l'administrateur.
+**Statistics** (sidebar, or the **Account** page on phones and tablets) shows what **your account** has read: nobody else sees it, not even the administrator.
 
-- **Totaux depuis le début** : pages lues, temps de lecture, tomes terminés, séries terminées (tous leurs tomes lisibles lus).
-- **12 dernières semaines** : les pages lues chaque semaine (du lundi au dimanche), avec le temps et les tomes terminés ; survolez une colonne pour son détail, ou ouvrez **Détail par semaine** pour le tableau.
-- Les jours suivent le fuseau de l'appareil : une lecture à 23 h 30 compte pour ce jour-là.
-- Une avance de plus de 50 pages d'un coup (le curseur) ne compte pas comme des pages lues, sauf une lecture hors ligne envoyée au retour du réseau ; une pause de 5 minutes ou plus ne compte pas dans le temps.
-- **Marquer comme lu** n'entre pas dans les statistiques : ce n'est pas une lecture.
-- Avant la version 1.1, seuls les tomes terminés sont connus : ils comptent le jour de leur fin, sans pages ni temps.
+- **Totals since the start**: pages read, reading time, volumes finished, series finished (all their readable volumes read).
+- **Last 12 weeks**: pages read each week (Monday to Sunday), with the time and the volumes finished; hover a column for its details, or open **Week by week** for the table.
+- Days follow the device time zone: reading at 11:30 pm counts for that day.
+- Moving more than 50 pages at once (the slider) does not count as pages read, except reading done offline and sent when the network is back; a break of 5 minutes or more does not count in the time.
+- **Mark as read** stays out of the statistics: it is not reading.
+- Before version 1.1, only finished volumes are known: they count on the day they were finished, without pages or time.
 
-## Installer l'application
+## Installing the app
 
-Shiori s'installe comme une application (PWA), en plein écran, sans la barre du navigateur :
+Shiori installs like an app (PWA), full screen, without the browser bar:
 
-- **Android (Chrome)** : menu ⋮ → **Installer l'application**.
-- **iPad, iPhone (Safari)** : bouton Partager → **Sur l'écran d'accueil**.
+- **Android (Chrome)**: menu ⋮ → **Install app**.
+- **iPad, iPhone (Safari)**: Share button → **Add to Home Screen**.

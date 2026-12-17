@@ -1,26 +1,26 @@
-# Synchronisation KOReader
+# KOReader sync
 
-Le protocole du greffon « Progress sync » de KOReader, sous `/api/koreader`. Guide : [lire dans une autre application](/guide/other-apps#reprendre-a-la-meme-page-avec-koreader).
+The protocol of KOReader's "Progress sync" plugin, under `/api/koreader`. Guide: [reading in another app](/guide/other-apps#resuming-at-the-same-page-with-koreader).
 
-## Authentification
+## Authentication
 
-| En-tête | Valeur |
+| Header | Value |
 |---|---|
-| `x-auth-user` | un [jeton d'API](/api/account#jetons-d-api) |
-| `x-auth-key` | ignoré (KOReader y met le MD5 du mot de passe) |
+| `x-auth-user` | an [API token](/api/account#api-tokens) |
+| `x-auth-key` | ignored (KOReader puts the MD5 of the password there) |
 
-Sans jeton valide : 401 `unauthenticated`. Ni cookie ni `Authorization` ici, et `x-auth-user` n'ouvre rien d'autre. La création de compte (`POST /users/create`) n'existe pas.
+Without a valid token: 401 `unauthenticated`. Neither the cookie nor `Authorization` works here, and `x-auth-user` opens nothing else. Account creation (`POST /users/create`) does not exist.
 
-## Documents et pages
+## Documents and pages
 
-- `document` est l'empreinte que KOReader calcule : le MD5 des extraits de 1 Kio pris à 0, 1 Kio, 4 Kio, 16 Kio… 1 Gio. Shiori la retient quand un tome est téléchargé par [`/api/opds/volumes/{id}/file`](/api/opds).
-- `progress` est le numéro de page de KOReader, à partir de 1. Il suit l'ordre de MuPDF et saute les pages AVIF ; Shiori le traduit en identifiant de page.
+- `document` is the fingerprint KOReader computes: the MD5 of the 1 KiB samples taken at 0, 1 KiB, 4 KiB, 16 KiB… 1 GiB. Shiori remembers it when a volume is downloaded through [`/api/opds/volumes/{id}/file`](/api/opds).
+- `progress` is KOReader's page number, starting at 1. It follows MuPDF's order and skips AVIF pages; Shiori translates it into a page identifier.
 
 ## Routes
 
 ### `GET /api/koreader/users/auth`
 
-200 `{ "authorized": "OK" }` si le jeton est valide.
+200 `{ "authorized": "OK" }` if the token is valid.
 
 ### `PUT /api/koreader/syncs/progress`
 
@@ -28,9 +28,9 @@ Sans jeton valide : 401 `unauthenticated`. Ni cookie ni `Authorization` ici, et 
 { "document": "0b229176d4e8db7f6d2b5a4952368d7a", "progress": "42", "percentage": 0.23, "device": "Tab A9", "device_id": "…" }
 ```
 
-Enregistre la page dans la progression du compte. `percentage` est ignoré ; au-delà de la dernière page, c'est la dernière. Réponse : 200 `{ "document": "…" }`, **aussi pour un document inconnu**, où rien n'est enregistré : KOReader s'arrête à la première position refusée et n'enverrait plus les suivantes.
+Saves the page in the account's progress. `percentage` is ignored; past the last page, the last one is used. Response: 200 `{ "document": "…" }`, **also for an unknown document**, where nothing is saved: KOReader stops at the first refused position and would never send the following ones.
 
-**Erreurs** : 400 `invalid_body`.
+**Errors**: 400 `invalid_body`.
 
 ### `GET /api/koreader/syncs/progress/{document}`
 
@@ -38,4 +38,4 @@ Enregistre la page dans la progression du compte. `percentage` est ignoré ; au-
 { "document": "…", "progress": 42, "percentage": 0.23, "device": "Shiori", "device_id": "shiori", "timestamp": 1797449969 }
 ```
 
-`device` est l'appareil KOReader qui a envoyé cette position, ou `Shiori`. Objet vide si le document est inconnu, jamais ouvert, ou si la page n'existe pas dans KOReader.
+`device` is the KOReader device that sent this position, or `Shiori`. Empty object if the document is unknown, never opened, or if the page does not exist in KOReader.

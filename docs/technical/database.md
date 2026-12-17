@@ -1,57 +1,56 @@
-# Base de données
+# Database
 
-SQLite (`sqlx`, `sqlite-bundled`), un fichier `shiori.db` en mode WAL, migrations appliquées au lancement (`backend/crates/shiori-db/migrations/`, une par lot qui en a besoin). Une base existante est sauvegardée avant chaque migration.
+SQLite (`sqlx`, `sqlite-bundled`), one `shiori.db` file in WAL mode, migrations applied at launch (`backend/crates/shiori-db/migrations/`, one per batch that needs it). An existing database is backed up before each migration.
 
 ## Tables
 
-| Table | Contenu |
+| Table | Content |
 |---|---|
-| `volumes` | un tome par contenu : hash, taille, format, statut, nombre de pages, version du scan, date |
-| `pages` | une ligne par page : `page_id`, tome, nom d'entrée (décodé et brut), `ordinal`, index dans l'archive, type, largeur, hauteur, CRC, statut |
-| `file_locations` | où se trouve chaque tome : chemin, taille, date, bibliothèque, série, résultat du parseur de noms, dernière passe qui l'a vu |
-| `libraries` | bibliothèques : nom, racine, type, surveillance (`watch`), date de la dernière vérification complète (`deep_checked_at`) |
-| `series` | séries : bibliothèque, dossier, nom, statut de publication, date d'ajout |
-| `scan_runs`, `scan_issues`, `scan_run_logs` | passes de scan (statut, options, compteurs), problèmes actuels de chaque tome (ou d'un fichier illisible), journal de chaque passe (conservé `--scan-log-days`) |
-| `users`, `sessions`, `user_libraries` | comptes (Argon2id, rôle), sessions (hash BLAKE3 du jeton, 90 jours glissants), bibliothèques ouvertes à un lecteur |
-| `user_totp`, `user_recovery_codes` | secret TOTP d'un compte (dernier pas accepté), codes de secours (hash BLAKE3, usage unique) |
-| `api_tokens` | jetons d'API (`shiori_t_` + 256 bits, seul le hash BLAKE3 gardé, préfixe, expiration facultative) |
-| `koreader_documents`, `koreader_devices` | empreinte KOReader d'un tome téléchargé par OPDS ; appareil KOReader qui a envoyé la dernière position |
-| `reading_progress` | page lue par compte et par tome |
-| `reading_activity` | pages, temps et tomes terminés par compte et par jour (statistiques) |
-| `user_series_settings`, `user_settings` | réglages de lecture d'une série et préférences (langue, thème, sens des pages), par compte |
-| `legacy_progress`, `legacy_series_settings` | progression et réglages d'avant les comptes, repris par le premier administrateur |
-| `app_settings` | réglages de l'instance : langue, thème et sens des pages par défaut, métadonnées web, intervalle du scan complet (`full_scan_hours`) |
-| `volume_metadata`, `volume_edits` | métadonnées des fichiers par tome, et champs édités à la main |
-| `series_metadata` | champs édités d'une série et vue fusionnée, en français (`merged`) et en anglais (`merged_en`) |
-| `series_sources` | fiches web liées ou candidates par série et par source |
-| `covers` | couvertures des sources choisies (BLAKE3 du contenu) ; purgées au démarrage si plus aucune série ne les référence |
+| `volumes` | one volume per content: hash, size, format, status, page count, scan version, date |
+| `pages` | one row per page: `page_id`, volume, entry name (decoded and raw), `ordinal`, index in the archive, type, width, height, CRC, status |
+| `file_locations` | where each volume is: path, size, date, library, series, name parser result, last pass that saw it |
+| `libraries` | libraries: name, root, type, watching (`watch`), date of the last full check (`deep_checked_at`) |
+| `series` | series: library, folder, name, publication status, date added |
+| `scan_runs`, `scan_issues`, `scan_run_logs` | scan passes (status, options, counters), current problems of each volume (or of an unreadable file), log of each pass (kept `--scan-log-days`) |
+| `users`, `sessions`, `user_libraries` | accounts (Argon2id, role), sessions (BLAKE3 hash of the token, 90 days sliding), libraries open to a reader |
+| `user_totp`, `user_recovery_codes` | an account's TOTP secret (last accepted step), recovery codes (BLAKE3 hash, single use) |
+| `api_tokens` | API tokens (`shiori_t_` + 256 bits, only the BLAKE3 hash kept, prefix, optional expiry) |
+| `koreader_documents`, `koreader_devices` | KOReader fingerprint of a volume downloaded through OPDS; KOReader device that sent the last position |
+| `reading_progress` | page read per account and per volume |
+| `reading_activity` | pages, time and finished volumes per account and per day (statistics) |
+| `user_series_settings`, `user_settings` | reading settings of a series and preferences (language, theme, page turn), per account |
+| `legacy_progress`, `legacy_series_settings` | progress and settings from before accounts, taken over by the first administrator |
+| `app_settings` | instance settings: default language, theme and page turn, web metadata, full scan interval (`full_scan_hours`) |
+| `volume_metadata`, `volume_edits` | file metadata per volume, and fields edited by hand |
+| `series_metadata` | a series' edited fields and merged view, in French (`merged`) and English (`merged_en`) |
+| `series_sources` | linked or candidate web entries per series and per source |
+| `covers` | chosen source covers (BLAKE3 of the content); purged at startup when no series references them anymore |
 
-
-## Schéma simplifié
+## Simplified schema
 
 ```mermaid
 erDiagram
-  libraries ||--o{ series : contient
-  libraries ||--o{ file_locations : "a des fichiers"
-  series ||--o{ file_locations : regroupe
-  volumes ||--o{ file_locations : "vu à"
-  volumes ||--o{ pages : contient
-  volumes ||--o{ scan_issues : "problèmes actuels"
-  scan_runs ||--o{ scan_run_logs : journal
-  scan_runs ||--o{ scan_issues : "trouvés par"
-  users ||--o{ sessions : "connecté sur"
-  users ||--o{ api_tokens : possède
-  users ||--o{ reading_progress : lit
-  users ||--o{ reading_activity : "a lu"
-  volumes ||--o{ reading_progress : "lu dans"
+  libraries ||--o{ series : contains
+  libraries ||--o{ file_locations : "has files"
+  series ||--o{ file_locations : groups
+  volumes ||--o{ file_locations : "seen at"
+  volumes ||--o{ pages : contains
+  volumes ||--o{ scan_issues : "current problems"
+  scan_runs ||--o{ scan_run_logs : log
+  scan_runs ||--o{ scan_issues : "found by"
+  users ||--o{ sessions : "signed in on"
+  users ||--o{ api_tokens : owns
+  users ||--o{ reading_progress : reads
+  users ||--o{ reading_activity : "has read"
+  volumes ||--o{ reading_progress : "read in"
   users }o--o{ libraries : "user_libraries"
-  series ||--o| series_metadata : "fiche fusionnée"
-  series ||--o{ series_sources : "liée à"
+  series ||--o| series_metadata : "merged entry"
+  series ||--o{ series_sources : "linked to"
 ```
 
-## Règles
+## Rules
 
-- Ce qui dépend du chemin vit sur l'**emplacement** (`file_locations`), pas sur le tome : un même tome peut être vu à plusieurs endroits. Supprimer une bibliothèque supprime ses emplacements et ses séries, jamais les tomes ni les pages (la progression reste).
-- `scan_issues` est l'**état courant** : les problèmes du dernier scan de chaque tome. Un fichier sans tome fiable (illisible) y a des lignes sans `volume_id`, nettoyées quand il disparaît.
-- Une passe dont viennent les problèmes actuels d'un tome n'est pas purgée.
-- Les dates sont en RFC 3339 UTC (`strftime('%Y-%m-%dT%H:%M:%fZ')`).
+- What depends on the path lives on the **location** (`file_locations`), not on the volume: the same volume can be seen in several places. Deleting a library deletes its locations and series, never volumes or pages (progress stays).
+- `scan_issues` is the **current state**: the problems of each volume's last scan. A file without a reliable volume (unreadable) has rows without `volume_id`, cleaned up when it disappears.
+- A pass that the current problems of a volume come from is not purged.
+- Dates are RFC 3339 UTC (`strftime('%Y-%m-%dT%H:%M:%fZ')`).

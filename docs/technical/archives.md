@@ -1,42 +1,42 @@
-# Archives et scan
+# Archives and scan
 
-Chaque format implémente le trait `Archive` de `shiori-core` : liste des entrées dans l'ordre de l'archive, lecture d'une entrée par son index, vérification du CRC et de la taille. Le format se choisit d'après les premiers octets du fichier, jamais d'après l'extension : un zip renommé `.cbr` reste un zip.
+Each format implements the `Archive` trait of `shiori-core`: list of entries in archive order, reading an entry by its index, CRC and size check. The format is chosen from the first bytes of the file, never from the extension: a zip renamed `.cbr` stays a zip.
 
 ## CBZ
 
-Crate `zip` : lecture d'une entrée par l'annuaire central, sans extraction complète ; zip64 et gros fichiers gérés. Chaque page est relue contre le CRC et la taille de l'annuaire.
+`zip` crate: reading an entry through the central directory, without full extraction; zip64 and large files supported. Each page is checked against the directory's CRC and size.
 
 ## CBR
 
-Crate `rars` (Rust pur, jamais `unrar`) : RAR 4 et 5.
+`rars` crate (pure Rust, never `unrar`): RAR 4 and 5.
 
-- **Non solide** : lecture directe d'un membre par son index, mêmes vérifications que le CBZ.
-- **Solide** (pas d'accès aléatoire) : à la première demande d'un tome, une passe extrait toutes ses entrées dans `<cache>/extract/<volume_id>/<index>` (dossier temporaire renommé à la fin : jamais de dossier partiel visible). Chaque fichier est relu contre la taille du scan avant d'être servi. Une seule extraction à la fois. Les tomes extraits partagent le plafond `--cache-max-mib` avec les rendus ; le moins récemment lu part en premier, jamais le dernier tome lu.
-- **Limites** : 1 000 000 en-têtes au plus, sortie bornée à la somme des tailles déclarées, chaque page dans un tampon borné à sa taille déclarée ; une entrée trop grande n'est jamais mise en mémoire (`entry_too_large`). Les archives en plusieurs volumes sont refusées (`multivolume_archive`), un RAR coupé aussi (`archive_truncated`).
-- **Doublons de nom** : le RAR les garde tous ; seule la dernière occurrence fait une page.
+- **Non-solid**: direct read of a member by its index, same checks as CBZ.
+- **Solid** (no random access): on the first request for a volume, one pass extracts all its entries into `<cache>/extract/<volume_id>/<index>` (temporary folder renamed at the end: never a partial folder visible). Each file is checked against the scan's size before being served. One extraction at a time. Extracted volumes share the `--cache-max-mib` cap with renders; the least recently read goes first, never the last volume read.
+- **Limits**: 1,000,000 headers at most, output bounded to the sum of declared sizes, each page in a buffer bounded to its declared size; an entry that is too large is never loaded in memory (`entry_too_large`). Multi-volume archives are refused (`multivolume_archive`), so is a cut RAR (`archive_truncated`).
+- **Duplicate names**: RAR keeps them all; only the last occurrence becomes a page.
 
 ## PDF
 
-Crate `hayro-interpret` (Rust pur), lu comme une archive, sans conversion : Shiori sert les **images incluses**, pas la page PDF avec ses marges.
+`hayro-interpret` crate (pure Rust), read like an archive, without conversion: Shiori serves the **embedded images**, not the PDF page with its margins.
 
-- Un `Device` qui ne dessine rien interprète chaque page (matrices, formulaires, `/Rotate`, couleurs, transparences) et relève ses images et son texte.
-- Une page dont les images couvrent au moins la moitié de la surface donne une entrée `NNNN.jpg` ou `NNNN.png` (numéro de la page PDF) ; les autres sont écartées avec `pdf_page_without_image`.
-- Un JPEG droit, gris ou RVB, sans masque, est servi **tel quel** : sa position dans le fichier est relevée à l'ouverture, puis lue directement (CRC revérifié).
-- Toute autre page est décodée puis encodée en PNG : image redressée, transparence gardée, page faite de plusieurs images (bandes, tuiles, calques) **recomposée** à la densité de l'image la plus fine et rognée à l'union des images.
-- Garde-fous : `%%EOF` exigé (sinon `archive_truncated`), 128 Mpx au plus par page, morceaux de moins d'un millième de la page écartés. Un PDF chiffré est une erreur (`encrypted_entry`).
+- A `Device` that draws nothing interprets each page (matrices, forms, `/Rotate`, colors, transparency) and records its images and text.
+- A page whose images cover at least half of its area gives an entry `NNNN.jpg` or `NNNN.png` (PDF page number); the others are set aside with `pdf_page_without_image`.
+- An upright JPEG, gray or RGB, without a mask, is served **as is**: its position in the file is recorded when opening, then read directly (CRC checked again).
+- Any other page is decoded then encoded as PNG: image straightened, transparency kept, a page made of several images (strips, tiles, layers) **recomposed** at the density of the finest image and cropped to the union of the images.
+- Safeguards: `%%EOF` required (otherwise `archive_truncated`), 128 Mpx at most per page, pieces smaller than a thousandth of the page discarded. An encrypted PDF is an error (`encrypted_entry`).
 
-## Scan d'intégrité
+## Integrity scan
 
-`shiori-core::integrity::scan_file` produit un rapport par fichier :
+`shiori-core::integrity::scan_file` produces one report per file:
 
-- CRC et taille de chaque entrée, en-têtes et dimensions des images (`imagesize`, sans décoder), doublons, fichiers parasites, sous-dossiers, ordre, archives tronquées ou chiffrées ; `--deep` décode chaque image.
-- Chaque problème a un code stable et une gravité ([codes de diagnostic](/guide/diagnostics)). Une page illisible est marquée `broken` ; le tome reste lisible pour le reste.
-- Une panique dans une bibliothèque tierce (archive malformée) devient un problème du fichier, jamais l'arrêt du scan.
-- Un fichier modifié pendant sa lecture n'a pas de tome fiable (`file_changed_during_scan`) : rien n'est rattaché, il sera relu.
-- **Métadonnées des fichiers** : `ComicInfo.xml` et `index.json` lus pendant le scan (RAR solide compris), et le dictionnaire `Info` d'un PDF (auteurs, sujet → résumé, mots-clés → tags ; ni titre ni date) ; un fichier illisible est un avertissement, jamais une erreur de tome.
+- CRC and size of each entry, image headers and dimensions (`imagesize`, without decoding), duplicates, stray files, subfolders, order, truncated or encrypted archives; `--deep` decodes every image.
+- Each problem has a stable code and a severity ([diagnostic codes](/guide/diagnostics)). An unreadable page is marked `broken`; the rest of the volume stays readable.
+- A panic in a third-party library (malformed archive) becomes a problem of the file, never the end of the scan.
+- A file modified while being read has no reliable volume (`file_changed_during_scan`): nothing is attached, it will be read again.
+- **File metadata**: `ComicInfo.xml` and `index.json` read during the scan (solid RAR included), and a PDF's `Info` dictionary (authors, subject → summary, keywords → tags; neither title nor date); an unreadable file is a warning, never a volume error.
 
-Le rescan évite le hash : un fichier dont la taille et la date n'ont pas changé est compté « inchangé ». `SCANNER_VERSION` (règles du scan) et `PARSER_VERSION` (parseur de noms), figées par des tests, relancent l'analyse quand elles changent.
+A rescan skips the hash: a file whose size and date have not changed is counted "unchanged". `SCANNER_VERSION` (scan rules) and `PARSER_VERSION` (name parser), frozen by tests, restart the analysis when they change.
 
-## Parseur de noms
+## Name parser
 
-`shiori-core::name::parse(chemin relatif)` est une fonction pure : série = premier dossier sous la racine, puis type (tome, chapitre, spécial, inconnu), numéro et fin d'intervalle d'après des marqueurs français, anglais et japonais. Règles et exemples : [Ranger ses fichiers](/guide/libraries#ranger-ses-fichiers).
+`shiori-core::name::parse(relative path)` is a pure function: series = first folder under the root, then type (volume, chapter, special, unknown), number and range end from French, English and Japanese markers. Rules and examples: [Organizing your files](/guide/libraries#organizing-your-files).

@@ -1,44 +1,43 @@
-# Sécurité
+# Security
 
-## Authentification
+## Authentication
 
-- **Sessions** : jeton aléatoire de 256 bits, seul son hash BLAKE3 est gardé ; cookie `shiori_session` `HttpOnly`, `SameSite=Lax`, `Secure` quand le proxy annonce `X-Forwarded-Proto: https` ; 90 jours glissants. Une application native peut demander le jeton dans la réponse (`client: "app"`) et l'envoyer en `Authorization: Bearer`.
-- **Mots de passe** : Argon2id, 8 caractères au moins, longueur plafonnée (un mot de passe de plusieurs Mo ne fait pas travailler Argon2 pour rien).
-- **Essais ratés** comptés par nom depuis une adresse (5 libres) et par adresse (20 libres), puis pause qui double jusqu'à 15 minutes (429 `rate_limited`, `Retry-After`) sans calculer le hash ; un compteur sans échec depuis une heure repart de zéro ; et par nom toutes adresses confondues (50 libres, pause d'une minute au plus) : celui qui se trompe exprès sur votre nom ne vous bloque pas. L'adresse est celle de la connexion, ou, quand la connexion vient d'un reverse proxy, la dernière adresse de `X-Forwarded-For` qui n'est pas elle-même un proxy (la liste se remonte : Cloudflare Tunnel puis Nginx Proxy Manager, par exemple). Proxy : ceux de `--trusted-proxy` s'il y en a (donnez alors chacun d'eux), sinon toute adresse locale (loopback ou réseau privé).
-- **Installation** : tant qu'aucun compte n'existe, le premier administrateur se crée avec un jeton tiré au hasard à chaque démarrage et affiché dans la console (même avec `--quiet`).
-- **Double authentification** : TOTP (`totp-rs`) SHA-1, 6 chiffres, 30 s, un pas de tolérance, un code ne sert qu'une fois ; défi de 5 minutes entre le mot de passe et le code ; 10 codes de secours (hash BLAKE3, usage unique).
-- **Jetons d'API** : `shiori_t_` + 256 bits, seul le hash est gardé, expiration facultative, mot de passe exigé pour en créer un (il survit au changement de mot de passe) ; ils n'ouvrent que la lecture et la progression (403 `token_forbidden` ailleurs). Le catalogue OPDS (`/api/opds`) n'accepte qu'eux, aussi en `Basic` : le cookie y est ignoré, et la fenêtre de connexion du navigateur (`WWW-Authenticate`) n'apparaît nulle part ailleurs. Sous `/api/koreader`, le jeton est le nom d'utilisateur (`x-auth-user`), seul champ que KOReader envoie tel quel : il s'affiche donc dans son menu. Sous `/api/komga`, c'est la clé d'API (`X-API-Key`) de l'extension de Mihon.
-- **Mot de passe provisoire** : tant qu'il n'est pas changé, seules `/api/me` et `/api/me/password` répondent.
-
+- **Sessions**: random 256-bit token, only its BLAKE3 hash is kept; `shiori_session` cookie `HttpOnly`, `SameSite=Lax`, `Secure` when the proxy announces `X-Forwarded-Proto: https`; 90 days sliding. A native app can ask for the token in the response (`client: "app"`) and send it as `Authorization: Bearer`.
+- **Passwords**: Argon2id, 8 characters at least, capped length (a multi-MB password does not make Argon2 work for nothing).
+- **Failed attempts** counted per name from one address (5 free) and per address (20 free), then a pause that doubles up to 15 minutes (429 `rate_limited`, `Retry-After`) without computing the hash; a counter with no failure for an hour starts again from zero; and per name from any address (50 free, a pause of one minute at most): someone failing on purpose with your name does not lock you out. The address is the connection's, or, when the connection comes from a reverse proxy, the last address of `X-Forwarded-For` that is not itself a proxy (the list is walked back: Cloudflare Tunnel then Nginx Proxy Manager, for instance). Proxy: those of `--trusted-proxy` if any (then give each of them), otherwise any local address (loopback or private network).
+- **Setup**: while no account exists, the first administrator is created with a token drawn at random at each start and printed in the console (even with `--quiet`).
+- **Two-factor authentication**: TOTP (`totp-rs`) SHA-1, 6 digits, 30 s, one step of tolerance, a code works only once; 5-minute challenge between the password and the code; 10 recovery codes (BLAKE3 hash, single use).
+- **API tokens**: `shiori_t_` + 256 bits, only the hash is kept, optional expiry, password required to create one (it outlives a password change); they only open reading and progress (403 `token_forbidden` elsewhere). The OPDS catalog (`/api/opds`) accepts nothing else, also as `Basic`: the cookie is ignored there, and the browser's own sign-in window (`WWW-Authenticate`) appears nowhere else. Under `/api/koreader`, the token is the user name (`x-auth-user`), the only field KOReader sends as is: it therefore shows in its menu. Under `/api/komga`, it is the API key (`X-API-Key`) of Mihon's extension.
+- **Temporary password**: until it is changed, only `/api/me` and `/api/me/password` answer.
 
 ```mermaid
 sequenceDiagram
-  participant N as Navigateur
+  participant N as Browser
   participant S as Shiori
-  N->>S: POST /api/auth/login (nom, mot de passe)
-  S->>S: pause en cours pour ce nom ou cette adresse ? (429)
+  N->>S: POST /api/auth/login (name, password)
+  S->>S: pause running for this name or address? (429)
   S->>S: Argon2id
-  alt double authentification active
+  alt two-factor authentication on
     S-->>N: 200 { totp_required, challenge } (5 min)
     N->>S: POST /api/auth/totp (challenge, code)
   end
-  S-->>N: 200 + cookie shiori_session (HttpOnly, SameSite=Lax, Secure derrière HTTPS)
+  S-->>N: 200 + shiori_session cookie (HttpOnly, SameSite=Lax, Secure behind HTTPS)
 ```
 
-## Autorisations
+## Authorization
 
-Un lecteur ne voit que les bibliothèques qui lui sont ouvertes (404 pour le reste, sans dire qu'elles existent) ; les routes d'administration lui répondent 403 `forbidden`. Le dernier administrateur actif ne peut être ni rétrogradé, ni désactivé, ni supprimé.
+A reader only sees the libraries open to them (404 for the rest, without saying they exist); administration routes answer 403 `forbidden`. The last active administrator can be neither demoted, nor disabled, nor deleted.
 
-## Parades
+## Protections
 
-- **DNS rebinding** : en écoute locale, seul un `Host` local est accepté ; `--allowed-host` / `SHIORI_ALLOWED_HOSTS` ajoute des noms et active ce contrôle en écoute réseau (l'image Docker le fait pour `localhost`). Sinon : 403 `invalid_host`.
-- **CSRF** : écritures refusées si `Sec-Fetch-Site` n'est ni `same-origin` ni `none` (403 `cross_site`), en plus du cookie `SameSite=Lax` : un autre sous-domaine ou un autre port (`same-site`) reçoit ce cookie, il est donc refusé aussi.
-- **Chemins** : un scan ne vise qu'un chemin sous la racine d'une bibliothèque, sans `..` ni lien symbolique (`path_outside_library`).
-- **Archives hostiles** : tailles déclarées vérifiées, plafonds d'entrées, de pixels et de mémoire, paniques des décodeurs isolées par fichier.
-- **SSRF** : couvertures des sources téléchargées depuis leurs seuls hôtes connus, sans suivre de redirection.
-- **Lenteur** : 10 s pour recevoir les en-têtes d'une requête.
-- **Vie privée** : les sources web ne reçoivent que le titre d'une série, avec un nom de client générique.
+- **DNS rebinding**: when listening locally, only a local `Host` is accepted; `--allowed-host` / `SHIORI_ALLOWED_HOSTS` adds names and enables this check when listening on the network (the Docker image does it for `localhost`). Otherwise: 403 `invalid_host`.
+- **CSRF**: writes refused unless `Sec-Fetch-Site` is `same-origin` or `none` (403 `cross_site`), on top of the `SameSite=Lax` cookie: another subdomain or port (`same-site`) receives that cookie, so it is refused too.
+- **Paths**: a scan only targets a path under a library root, without `..` or symbolic link (`path_outside_library`).
+- **Hostile archives**: declared sizes checked, caps on entries, pixels and memory, decoder panics isolated per file.
+- **SSRF**: source covers downloaded only from their known hosts, without following redirects.
+- **Slowness**: 10 s to receive a request's headers.
+- **Privacy**: web sources only receive a series' title, with a generic client name.
 
-## Signaler une faille
+## Reporting a vulnerability
 
-Ouvrez un [avis de sécurité privé](https://github.com/befa160/shiori/security/advisories/new) sur GitHub plutôt qu'un ticket public.
+Open a [private security advisory](https://github.com/befa160/shiori/security/advisories/new) on GitHub rather than a public issue.

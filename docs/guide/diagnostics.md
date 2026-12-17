@@ -1,44 +1,44 @@
-# Codes de diagnostic
+# Diagnostic codes
 
-Chaque problème trouvé par un scan a un **code stable** et une **gravité**. Un tome avec au moins une **erreur** est marqué « Erreur » ; avec un **avertissement**, « Avertissement » ; une **information** ne change rien à l'affichage. Les problèmes d'un tome se lisent dans son menu → **Problèmes du scan**, et tous les fichiers concernés dans **Administration → Santé des bibliothèques**.
+Every problem found by a scan has a **stable code** and a **severity**. A volume with at least one **error** is marked "Error"; with a **warning**, "Warning"; an **info** changes nothing in the display. A volume's problems are in its menu → **Scan issues**, and all affected files in **Administration → Library health**.
 
-Une page en erreur n'est jamais remplacée par une autre : le lecteur affiche l'erreur à sa place, et le reste du tome reste lisible.
+An erroneous page is never replaced by another one: the reader shows the error in its place, and the rest of the volume stays readable.
 
-## Erreurs
+## Errors
 
-| Code | Ce que ça veut dire | Que faire |
+| Code | What it means | What to do |
 |---|---|---|
-| `archive_unreadable` | Le fichier n'est pas un CBZ, un CBR ou un PDF valide, ou ne peut pas être lu (droits, disque). | Retélécharger ou recréer l'archive ; vérifier les droits. |
-| `archive_truncated` | Le fichier est coupé (téléchargement ou copie incomplète). | Retélécharger ou recopier le fichier. |
-| `multivolume_archive` | Archive en plusieurs volumes (`.part1.rar`…). | La réunir en une seule archive. |
-| `encrypted_entry` | Une page, ou tout le PDF, est protégée par un mot de passe. | Recréer l'archive ou le PDF sans mot de passe. |
-| `unsupported_compression` | Méthode de compression inconnue. | Recréer l'archive (zip standard). |
-| `crc_mismatch` | Le contenu d'une page ne correspond pas à l'archive : page abîmée. | Retélécharger le fichier. |
-| `size_mismatch` | La taille d'une page ne correspond pas à l'archive : page abîmée. | Retélécharger le fichier. |
-| `entry_too_large` | Une page est trop grande pour être lue sans risque. | Réduire l'image et recréer l'archive. |
-| `image_undecodable` | Une image ne peut pas être décodée (ou, dans un PDF, annonce trop de pixels). | Remplacer l'image abîmée. |
-| `duplicate_entry_conflict` | Deux pages portent le même nom avec des contenus différents. | Renommer l'une des deux dans l'archive. |
-| `no_pages` | Aucune page lisible dans le fichier. | Vérifier le contenu de l'archive. |
-| `file_changed_during_scan` | Le fichier a changé pendant sa lecture (copie en cours). | Relancer le scan une fois la copie finie (la surveillance le fait seule). |
-| `unsupported_archive` | Format d'archive non pris en charge : une archive 7z (CB7), quelle que soit son extension. | La reconvertir en CBZ. |
+| `archive_unreadable` | The file is not a valid CBZ, CBR or PDF, or cannot be read (permissions, disk). | Download or recreate the archive again; check permissions. |
+| `archive_truncated` | The file is cut (incomplete download or copy). | Download or copy the file again. |
+| `multivolume_archive` | Multi-volume archive (`.part1.rar`…). | Merge it into a single archive. |
+| `encrypted_entry` | A page, or the whole PDF, is password-protected. | Recreate the archive or PDF without a password. |
+| `unsupported_compression` | Unknown compression method. | Recreate the archive (standard zip). |
+| `crc_mismatch` | A page's content does not match the archive: damaged page. | Download the file again. |
+| `size_mismatch` | A page's size does not match the archive: damaged page. | Download the file again. |
+| `entry_too_large` | A page is too large to be read safely. | Shrink the image and recreate the archive. |
+| `image_undecodable` | An image cannot be decoded (or, in a PDF, announces too many pixels). | Replace the damaged image. |
+| `duplicate_entry_conflict` | Two pages have the same name with different contents. | Rename one of them in the archive. |
+| `no_pages` | No readable page in the file. | Check the archive's content. |
+| `file_changed_during_scan` | The file changed while being read (copy in progress). | Scan again once the copy is done (watching does it on its own). |
+| `unsupported_archive` | Unsupported archive format: a 7z archive (CB7), whatever its extension. | Convert it to CBZ. |
 
-## Avertissements
+## Warnings
 
-| Code | Ce que ça veut dire |
+| Code | What it means |
 |---|---|
-| `duplicate_entry_identical` | Une page est en double avec un contenu identique ; une seule est gardée. |
-| `unsupported_image` | Image dans un format non pris en charge (TIFF, JPEG XL, HEIC) : page ignorée. |
-| `non_image_entry` | Un fichier qui n'est pas une image : ignoré. |
-| `metadata_invalid` | Un `ComicInfo.xml` mal formé ou un `index.json` illisible : seuls les champs lisibles d'un `ComicInfo.xml` sont gardés, le tome reste lisible. |
-| `pdf_page_without_image` | Une page du PDF sans image (texte seul), ou dont l'image couvre moins de la moitié : sautée. |
+| `duplicate_entry_identical` | A page is duplicated with identical content; only one is kept. |
+| `unsupported_image` | Image in an unsupported format (TIFF, JPEG XL, HEIC): page ignored. |
+| `non_image_entry` | A file that is not an image: ignored. |
+| `metadata_invalid` | A malformed `ComicInfo.xml` or an unreadable `index.json`: only the readable fields of a `ComicInfo.xml` are kept, the volume stays readable. |
+| `pdf_page_without_image` | A PDF page without an image (text only), or whose image covers less than half of it: skipped. |
 
-## Informations
+## Information
 
-| Code | Ce que ça veut dire |
+| Code | What it means |
 |---|---|
-| `ignored_entry` | Un fichier annexe connu (`ComicInfo.xml`, `Thumbs.db`, `.DS_Store`, `desktop.ini`, `*.nfo`, restes d'une conversion Calibre en `.html`, `.xhtml`, `.css`, `.opf`, `.ncx`, dossier `__MACOSX`) a été ignoré. |
-| `extension_mismatch` | L'extension de pages ne correspond pas au format réel de l'image (un `.jpg` qui est un WebP) ; elles sont lues quand même. Une seule ligne par fichier, avec le nombre de pages. |
-| `subdirectories` | Les pages sont rangées dans des sous-dossiers de l'archive ; elles sont lues quand même. |
-| `archive_order_differs` | L'ordre des pages dans l'archive diffère de l'ordre de lecture ; Shiori suit l'ordre des noms. |
-| `solid_archive` | Archive RAR solide : la première page met un peu plus de temps à s'ouvrir. |
-| `pdf_text_ignored` | Le texte visible d'une page du PDF n'est pas affiché : seule l'image l'est. |
+| `ignored_entry` | A known side file (`ComicInfo.xml`, `Thumbs.db`, `.DS_Store`, `desktop.ini`, `*.nfo`, leftovers of a Calibre conversion in `.html`, `.xhtml`, `.css`, `.opf`, `.ncx`, `__MACOSX` folder) was ignored. |
+| `extension_mismatch` | The extension of some pages does not match the image's real format (a `.jpg` that is a WebP); they are read anyway. One line per file, with the number of pages. |
+| `subdirectories` | Pages are stored in subfolders of the archive; they are read anyway. |
+| `archive_order_differs` | The order of pages in the archive differs from the reading order; Shiori follows the order of names. |
+| `solid_archive` | Solid RAR archive: the first page takes a little longer to open. |
+| `pdf_text_ignored` | The visible text of a PDF page is not shown: only the image is. |

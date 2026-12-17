@@ -1,31 +1,31 @@
-# Réglages
+# Settings
 
-## Apparence et langue
+## Appearance and language
 
-- **Thème** : Sombre (par défaut), Clair, Noir OLED, Sépia, ou Système (sombre ou clair selon l'appareil). Le lecteur reste toujours sombre.
-- **Langue** : français ou anglais ; sans choix, celle du navigateur.
+- **Theme**: Dark (default), Light, OLED black, Sepia, or System (dark or light depending on the device). The reader always stays dark.
+- **Language**: French or English; without a choice, the browser's.
 
-Chaque compte choisit les siens dans **Compte → Préférences** (la langue aussi dans la barre latérale), enregistrés sur le serveur pour tous ses appareils. L'administration fixe ceux des comptes qui n'ont rien choisi (**Administration → Langue de l'interface**, **Thème**, **Lecture**).
+Each account picks its own in **Account → Preferences** (the language also in the sidebar), saved on the server for all its devices. The administration sets those of accounts that chose nothing (**Administration → Interface language**, **Theme**, **Reading**).
 
 ## Administration
 
-| Section | Réglage |
+| Section | Setting |
 |---|---|
-| Bibliothèques | ajout, scan, suppression (les fichiers ne sont jamais touchés), surveillance des dossiers, intervalle du scan complet |
-| Santé des bibliothèques | état des tomes, vérification en profondeur, fichiers à réparer |
-| Historique et options | scan en cours, lancement avec options, historique et journaux |
-| Comptes | rôles, bibliothèques ouvertes, mots de passe, double authentification |
-| Lecture | sens par défaut pour tourner les pages |
-| Métadonnées web | autorisation, ordre des sources, fiches pour adultes, identification |
-| Langue, Thème | défauts des comptes |
-| Données | emplacement de la base et du cache, sauvegardes |
+| Libraries | add, scan, delete (files are never touched), folder watching, full scan interval |
+| Library health | state of volumes, full check, files to repair |
+| History and options | current scan, start with options, history and logs |
+| Accounts | roles, open libraries, passwords, two-factor authentication |
+| Reading | default page-turn direction |
+| Web metadata | permission, order of sources, adult entries, identification |
+| Language, Theme | account defaults |
+| Data | location of the database and cache, backups |
 
-## Sauvegardes
+## Backups
 
-Shiori sauvegarde sa base chaque jour (les 7 plus récentes gardées), avant chaque mise à jour de son format et avant chaque restauration. **Administration → Données** montre le dossier des sauvegardes et la liste, et permet de sauvegarder tout de suite, de télécharger, de supprimer ou de **restaurer** une sauvegarde, depuis la liste ou un fichier, sans arrêter Shiori. Après une restauration, tout le monde se reconnecte. Détails : [Sauvegardes](/installation/backup).
+Shiori backs up its database every day (the 7 most recent kept), before each update of its format and before each restore. **Administration → Data** shows the backup folder and the list, and lets you back up right away, download, delete or **restore** a backup, from the list or a file, without stopping Shiori. After a restore, everyone signs in again. Details: [Backups](/installation/backup).
 
-## Limites actuelles
+## Current limits
 
-- Les comptes s'ouvrent par l'administrateur ou par un [lien d'invitation](/guide/accounts#creer-les-comptes) : pas d'inscription libre, ni de connexion déléguée à un proxy d'authentification (en-tête `Remote-User`).
-- Une seule adresse par installation de l'application : pour passer par l'adresse locale à la maison et l'adresse publique ailleurs, voir le [DNS local](/installation/network#la-meme-adresse-a-la-maison-et-dehors).
-- Les métadonnées web viennent d'AniList, de MangaDex, de Wikipédia, de MangaUpdates et de Comic Vine seulement.
+- Accounts are opened by the administrator or through an [invitation link](/guide/accounts#creating-accounts): no open sign-up, nor sign-in delegated to an authentication proxy (`Remote-User` header).
+- One address per app installation: to use the local address at home and the public one elsewhere, see [local DNS](/installation/network#the-same-address-at-home-and-away).
+- Web metadata comes from AniList, MangaDex, Wikipedia, MangaUpdates and Comic Vine only.
