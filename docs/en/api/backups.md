@@ -51,4 +51,4 @@ sequenceDiagram
   S-->>A: 204, everyone signs in again
 ```
 
-**Errors**: 409 `scan_already_running` (wait for the scan to end or cancel it), 422 `invalid_backup`, 422 `backup_too_new` (backup from a newer version: update Shiori first).
+**Errors**: 409 `scan_already_running` (wait for the scan to end or cancel it), 409 `identify_running` (web identification running: wait for it to end), 422 `invalid_backup`, 422 `backup_too_new` (backup from a newer version: update Shiori first).

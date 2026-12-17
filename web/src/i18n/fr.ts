@@ -553,6 +553,7 @@ export const fr = {
     open: 'Lire',
     openNamed: 'Lire {{label}}',
     failed: 'Téléchargement de {{label}} interrompu',
+    paused: 'Téléchargement de {{label}} en pause : il reprendra au retour du réseau',
     unavailable: 'Lecture hors ligne indisponible ici',
     unavailableHelp:
       "Cette installation n'a pas de service worker actif : un tome téléchargé ne s'ouvrirait pas sans réseau. Installez l'application depuis le navigateur où vous lisez, à la même adresse, puis ouvrez-la une fois en ligne.",
@@ -797,6 +798,7 @@ export const fr = {
     invalid_key: 'Clé Comic Vine refusée : vérifiez-la dans Administration → Métadonnées',
     invalid_backup: "Ce fichier n'est pas une sauvegarde de Shiori lisible",
     backup_too_new: "Sauvegarde d'une version plus récente de Shiori : mettez Shiori à jour d'abord",
+    identify_running: 'Une identification web est en cours : attendez sa fin',
     scan_already_running: 'Un scan est déjà en cours : attendez la fin, ou annulez-le',
     network: 'Serveur injoignable',
     http_error: 'Erreur HTTP {{status}}',

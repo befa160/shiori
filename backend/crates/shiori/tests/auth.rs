@@ -269,6 +269,32 @@ async fn login_gives_a_cookie_or_an_app_token_and_logout_closes_it() {
 }
 
 #[tokio::test]
+async fn simultaneous_failures_cannot_slip_past_the_pause() {
+    let f = fixture().await;
+    reader(&f, "bob").await;
+    let bad = json!({ "username": "bob", "password": "faux" });
+    let tries: Vec<_> = (0..30)
+        .map(|_| {
+            let (app, bad) = (f.app.clone(), bad.clone());
+            tokio::spawn(async move {
+                call(&app, "POST", "/api/auth/login", Some(bad), &[])
+                    .await
+                    .0
+            })
+        })
+        .collect();
+    let mut refused = 0;
+    for t in tries {
+        if t.await.unwrap() == StatusCode::UNAUTHORIZED {
+            refused += 1;
+        }
+    }
+    // La pause tombe après 6 échecs ; au plus deux vérifications (calculs simultanés) étaient
+    // déjà commencées. Avant, les 30 essais étaient tous vérifiés.
+    assert!(refused <= 8, "{refused} mots de passe vérifiés");
+}
+
+#[tokio::test]
 async fn repeated_failures_pause_the_name_without_blocking_others() {
     let f = fixture().await;
     for name in ["bob", "alice"] {

@@ -540,7 +540,20 @@ async fn only_one_identification_at_a_time() {
     );
     let (_, overview) = call(&f.app, "GET", "/api/admin/metadata", None).await;
     assert_eq!(overview["identify"]["running"], true);
+    // Ni restauration pendant ce temps : ses numéros de série seraient ceux d'une autre base.
+    let (_, made) = call(&f.app, "POST", "/api/admin/backups", None).await;
+    let uri = format!(
+        "/api/admin/backups/{}/restore",
+        made["name"].as_str().unwrap()
+    );
+    let (status, err) = call(&f.app, "POST", &uri, None).await;
+    assert_eq!(
+        (status, err["code"].as_str()),
+        (StatusCode::CONFLICT, Some("identify_running"))
+    );
     f.state.metadata.wait().await;
+    let (status, _) = call(&f.app, "POST", &uri, None).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
 }
 
 #[tokio::test]

@@ -219,7 +219,11 @@ async fn linked_sources_feed_the_merged_view_in_the_chosen_order() {
     db.record_source(
         one,
         SourceId::Anilist,
-        linked("30013", "One Piece (AniList)", "en"),
+        Outcome::Linked {
+            external_id: "30013".into(),
+            matched_by: MatchedBy::User,
+            data: Box::new(fiche("30013", "One Piece (AniList)", "en")),
+        },
     )
     .await
     .unwrap();
@@ -576,4 +580,48 @@ async fn a_saved_order_gets_wikipedia_last_after_the_migration() {
     )
     .await
     .unwrap();
+}
+
+#[tokio::test]
+async fn an_automatic_result_never_replaces_a_choice_made_meanwhile() {
+    let (_dir, db, one, akira) = setup().await;
+    let user = Outcome::Linked {
+        external_id: "u".into(),
+        matched_by: MatchedBy::User,
+        data: Box::new(fiche("u", "Choisie", "en")),
+    };
+    db.record_source(one, SourceId::Anilist, user)
+        .await
+        .unwrap();
+    db.record_source(akira, SourceId::Anilist, linked("a", "Akira", "en"))
+        .await
+        .unwrap();
+    assert!(db.unlink_source(akira, SourceId::Anilist).await.unwrap());
+    // L'identification, lancée avant ces choix, rend ses résultats ensuite.
+    for series in [one, akira] {
+        for outcome in [linked("auto", "Auto", "en"), Outcome::Candidates(vec![])] {
+            db.record_source(series, SourceId::Anilist, outcome)
+                .await
+                .unwrap();
+        }
+    }
+    let kept = &db.source_states(one).await.unwrap()[0];
+    assert_eq!(
+        (kept.external_id.as_deref(), kept.matched_by),
+        (Some("u"), Some(MatchedBy::User))
+    );
+    let gone = &db.source_states(akira).await.unwrap()[0];
+    assert!(gone.unlinked && gone.external_id.is_none());
+    // Un nouveau choix de l'utilisateur, lui, passe.
+    let again = Outcome::Linked {
+        external_id: "a2".into(),
+        matched_by: MatchedBy::User,
+        data: Box::new(fiche("a2", "Akira", "en")),
+    };
+    db.record_source(akira, SourceId::Anilist, again)
+        .await
+        .unwrap();
+    let relinked = &db.source_states(akira).await.unwrap()[0];
+    assert_eq!(relinked.external_id.as_deref(), Some("a2"));
+    assert!(!relinked.unlinked);
 }

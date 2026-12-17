@@ -84,6 +84,12 @@ use volumes::{
 /// Délai pour recevoir les en-têtes d'une requête.
 const HEADER_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
 
+/// Pause après un échec d'`accept` (trop de fichiers ouverts) avant d'écouter à nouveau.
+const ACCEPT_PAUSE: std::time::Duration = std::time::Duration::from_secs(1);
+
+/// Temps laissé aux connexions ouvertes pour finir à l'arrêt (`docker stop` tue au bout de 10 s).
+const SHUTDOWN_GRACE: std::time::Duration = std::time::Duration::from_secs(5);
+
 #[derive(Args)]
 pub struct ServeArgs {
     /// Adresse d'écoute ; 0.0.0.0 ouvre l'interface à tout le réseau (connexion exigée).
@@ -160,7 +166,7 @@ pub struct App {
     /// Défaut : `backups` à côté de la base, sans sauvegarde périodique.
     pub backups: Backups,
     /// Décoder et encoder coûte du CPU et de la mémoire : nombre de rendus simultanés borné.
-    renders: Semaphore,
+    renders: Arc<Semaphore>,
     /// Rendus en cours, demandés ou anticipés (page, largeur, format) : jamais deux fois à la fois.
     rendering: std::sync::Mutex<
         std::collections::HashMap<(PageId, u32, crate::render::Format), Arc<tokio::sync::Notify>>,
@@ -197,7 +203,7 @@ impl App {
             images,
             scanner: Scanner::new(jobs, log_days).with_metadata(metadata.clone()),
             metadata,
-            renders: Semaphore::new(cores.min(4)),
+            renders: Arc::new(Semaphore::new(cores.min(4))),
             rendering: Default::default(),
             auth: auth::Guard::new(),
         }
@@ -335,9 +341,11 @@ pub async fn serve(
         let (stream, peer) = tokio::select! {
             accepted = listener.accept() => match accepted {
                 Ok(accepted) => accepted,
-                // Trop de fichiers ouverts, connexion avortée : on continue d'écouter.
+                // Trop de fichiers ouverts, connexion avortée : on continue d'écouter, après une
+                // pause, sinon la même erreur revient aussitôt (processeur à 100 %, journal plein).
                 Err(e) => {
                     tracing::warn!("connexion refusée : {e}");
+                    tokio::time::sleep(ACCEPT_PAUSE).await;
                     continue;
                 }
             },
@@ -360,7 +368,13 @@ pub async fn serve(
             }
         });
     }
-    graceful.shutdown().await;
+    // Un client qui garde sa connexion (lecture en cours, téléchargement) ne bloque pas l'arrêt.
+    if tokio::time::timeout(SHUTDOWN_GRACE, graceful.shutdown())
+        .await
+        .is_err()
+    {
+        tracing::warn!("arrêt : connexions encore ouvertes fermées d'office");
+    }
     // Le scan en cours est annulé et sa passe close `cancelled`, jamais laissée `running`.
     app.scanner.shutdown().await;
     // shortcut: une identification en cours finit sa requête (jusqu'à 10 s d'attente du débit + 15 s de délai réseau, fils bloquants non interruptibles) avant que le processus s'arrête ; ajouter un drapeau d'arrêt lu avant chaque appel si cette attente gêne.

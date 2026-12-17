@@ -51,4 +51,4 @@ sequenceDiagram
   S-->>A: 204, tout le monde se reconnecte
 ```
 
-**Erreurs** : 409 `scan_already_running` (attendre la fin du scan ou l'annuler), 422 `invalid_backup`, 422 `backup_too_new` (sauvegarde d'une version plus récente : mettre Shiori à jour d'abord).
+**Erreurs** : 409 `scan_already_running` (attendre la fin du scan ou l'annuler), 409 `identify_running` (identification web en cours : attendre sa fin), 422 `invalid_backup`, 422 `backup_too_new` (sauvegarde d'une version plus récente : mettre Shiori à jour d'abord).

@@ -106,7 +106,7 @@ export function AccountPage() {
  * un problème ou savoir si une mise à jour est installée. */
 function Version() {
   const { t } = useTranslation()
-  const health = useQuery({ queryKey: ['health'], queryFn: ({ signal }) => api.health({ signal }), staleTime: Infinity })
+  const health = useQuery({ queryKey: ['version'], queryFn: ({ signal }) => api.health({ signal }), staleTime: Infinity })
   if (!health.data) return null
   return <p className="text-sm text-muted-foreground">{t('account.version', { version: health.data.version })}</p>
 }

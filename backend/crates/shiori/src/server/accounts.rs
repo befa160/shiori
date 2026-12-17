@@ -167,17 +167,10 @@ pub(crate) async fn create_user(
 ) -> Result<Response, ApiError> {
     let Json(new) = body.map_err(invalid_body)?;
     let password = temporary_password();
-    let mut user = app
+    let user = app
         .db
-        .create_user(&new.username, &password, new.role)
+        .create_user_with(&new.username, &password, new.role, new.libraries.as_deref())
         .await?;
-    if let Some(libraries) = new.libraries {
-        let change = UserChange {
-            libraries: Some(libraries),
-            ..UserChange::default()
-        };
-        user = app.db.update_user(user.id, change).await?.unwrap_or(user);
-    }
     let created = Created {
         user: view(&app, user).await?,
         password,

@@ -644,22 +644,12 @@ pub(crate) async fn login(
     let peer = peer.map(|axum::Extension(ConnectInfo(addr))| addr);
     let address = client_address(peer, &headers, &app.auth.trusted_proxies);
     let limits = login_limits(&credentials.username, &address);
-    if let Some(wait) = app.auth.paused(&limits) {
-        return Err(rate_limited(wait));
-    }
-    let user = {
-        let _permit = app
-            .auth
-            .hashing
-            .acquire()
-            .await
-            .expect("sémaphore jamais fermé");
-        app.db
-            .check_password(&credentials.username, &credentials.password)
-            .await?
-    };
+    let (username, password) = (credentials.username.clone(), credentials.password);
+    let user = limited(&app, limits.to_vec(), move |app| async move {
+        app.db.check_password(&username, &password).await
+    })
+    .await?;
     let Some(user) = user else {
-        app.auth.failed(&limits);
         return Err(ApiError::new(
             StatusCode::UNAUTHORIZED,
             "invalid_credentials",
@@ -779,25 +769,17 @@ pub(crate) async fn change_password(
 /// Mot de passe du compte connecté, exigé avant un changement sensible ; sous la limite
 /// d'essais de la connexion (une session volée ne doit pas permettre de le deviner).
 pub(crate) async fn check_own_password(
-    app: &App,
+    app: &Arc<App>,
     user: &User,
     password: &str,
 ) -> Result<(), ApiError> {
     let limits = own_limit(user);
-    if let Some(wait) = app.auth.paused(&limits) {
-        return Err(rate_limited(wait));
-    }
-    let checked = {
-        let _permit = app
-            .auth
-            .hashing
-            .acquire()
-            .await
-            .expect("sémaphore jamais fermé");
-        app.db.check_password(&user.username, password).await?
-    };
+    let (username, password) = (user.username.clone(), password.to_owned());
+    let checked = limited(app, limits.to_vec(), move |app| async move {
+        app.db.check_password(&username, &password).await
+    })
+    .await?;
     if checked.is_none() {
-        app.auth.failed(&limits);
         return Err(ApiError::new(
             StatusCode::FORBIDDEN,
             "wrong_password",
@@ -811,13 +793,17 @@ pub(crate) async fn check_own_password(
 /// Code de double authentification du compte connecté (TOTP ou secours), exigé pour la
 /// retirer ; même limite d'essais que le mot de passe. Un bon code ne remet pas le compteur à
 /// zéro : seul le mot de passe vérifié ensuite le fait.
-pub(crate) async fn check_own_code(app: &App, user: &User, code: &str) -> Result<(), ApiError> {
-    let limits = own_limit(user);
-    if let Some(wait) = app.auth.paused(&limits) {
-        return Err(rate_limited(wait));
-    }
-    if !app.db.check_second_factor(user.id, code).await? {
-        app.auth.failed(&limits);
+pub(crate) async fn check_own_code(
+    app: &Arc<App>,
+    user: &User,
+    code: &str,
+) -> Result<(), ApiError> {
+    let (id, code) = (user.id, code.to_owned());
+    let checked = limited(app, own_limit(user).to_vec(), move |app| async move {
+        Ok::<_, shiori_db::Error>(app.db.check_second_factor(id, &code).await?.then_some(()))
+    })
+    .await?;
+    if checked.is_none() {
         return Err(ApiError::new(
             StatusCode::FORBIDDEN,
             "invalid_code",
@@ -825,6 +811,48 @@ pub(crate) async fn check_own_code(app: &App, user: &User, code: &str) -> Result
         ));
     }
     Ok(())
+}
+
+/// Vérification sous la limite d'essais `limits` : `check` rend `None` pour un essai raté, qui
+/// compte. La pause est relue une fois la place du sémaphore obtenue (des essais simultanés ne
+/// passent pas tous avant le premier échec), et le tout tourne dans sa propre tâche : un client
+/// qui coupe la connexion ne libère pas la place avant la fin du calcul, et son échec compte.
+pub(super) async fn limited<T, E, F>(
+    app: &Arc<App>,
+    limits: Vec<Limit>,
+    check: impl FnOnce(Arc<App>) -> F + Send + 'static,
+) -> Result<Option<T>, ApiError>
+where
+    T: Send + 'static,
+    E: Into<ApiError> + Send + 'static,
+    F: Future<Output = Result<Option<T>, E>> + Send + 'static,
+{
+    let app = app.clone();
+    tokio::spawn(async move {
+        let _permit = app
+            .auth
+            .hashing
+            .acquire()
+            .await
+            .expect("sémaphore jamais fermé");
+        if let Some(wait) = app.auth.paused(&limits) {
+            return Err(rate_limited(wait));
+        }
+        let checked = check(app.clone()).await.map_err(Into::into)?;
+        if checked.is_none() {
+            app.auth.failed(&limits);
+        }
+        Ok(checked)
+    })
+    .await
+    .map_err(|e| {
+        tracing::error!("vérification interrompue : {e}");
+        ApiError::new(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "internal",
+            "erreur interne",
+        )
+    })?
 }
 
 /// Ferme la session présentée et efface le cookie ; répond 204 même sans session.

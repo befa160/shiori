@@ -529,13 +529,16 @@ impl Db {
                    AND volume_id IN (SELECT volume_id FROM file_locations WHERE series_id = ?2)",
             ]
         };
+        // Tout ou rien : un arrêt entre deux requêtes ne laisse pas la série à moitié marquée.
+        let mut tx = self.pool.begin().await?;
         for &sql in sql {
             sqlx::query(sql)
                 .bind(viewer.user)
                 .bind(series)
-                .execute(&self.pool)
+                .execute(&mut *tx)
                 .await?;
         }
+        tx.commit().await?;
         Ok(())
     }
 

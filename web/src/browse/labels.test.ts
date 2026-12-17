@@ -55,5 +55,9 @@ describe('titre d’un tome', () => {
     expect(volumeTitle('Toriko', 'Toriko')).toBeNull()
     expect(volumeTitle(undefined, 'Toriko')).toBeNull()
     expect(volumeTitle('', 'Toriko')).toBeNull()
+    // Un titre qui commence comme la série sans être elle garde son début.
+    expect(volumeTitle('Airborne', 'Air')).toBe('Airborne')
+    expect(volumeTitle('Blackout', 'Black')).toBe('Blackout')
+    expect(volumeTitle('Black - Le retour', 'Black')).toBe('Le retour')
   })
 })

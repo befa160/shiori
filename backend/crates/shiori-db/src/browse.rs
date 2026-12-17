@@ -840,7 +840,6 @@ impl Db {
         }))
     }
 
-    /// Page et fichier où la lire ; `None` si l'ID est inconnu ou le tome invisible du compte.
     /// Les `count` pages lisibles qui suivent `id` dans son tome, dans l'ordre de lecture (rendu
     /// anticipé, lot 10.4) ; la visibilité est celle de la page demandée, vérifiée par l'appelant.
     pub async fn next_pages(&self, id: &PageId, count: i64) -> Result<Vec<PageId>, Error> {
@@ -890,6 +889,7 @@ impl Db {
         .map_err(|e| Error::Io(std::io::Error::other(e)))
     }
 
+    /// Page et fichier où la lire ; `None` si l'ID est inconnu ou le tome invisible du compte.
     pub async fn page_source(
         &self,
         viewer: &Viewer,

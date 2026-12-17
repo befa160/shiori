@@ -57,6 +57,10 @@ pub struct Metadata {
     covers: Mutex<HashMap<(SourceId, String), String>>,
     running: Mutex<Option<JoinHandle<()>>>,
     status: RwLock<IdentifyStatus>,
+    /// Tenu en lecture par toute opération qui écrit des fiches (identification, actualisation,
+    /// lien, relecture) et en écriture par une restauration : leurs numéros de série viennent
+    /// de la base d'avant.
+    busy: tokio::sync::RwLock<()>,
 }
 
 /// Les vraies sources.
@@ -78,7 +82,14 @@ impl Metadata {
             covers: Mutex::default(),
             running: Mutex::new(None),
             status: RwLock::new(IdentifyStatus::default()),
+            busy: tokio::sync::RwLock::new(()),
         }
+    }
+
+    /// Aucune opération web en cours : la garde n'en laisse démarrer aucune tant qu'elle vit
+    /// (restauration de la base) ; `None` si une tourne.
+    pub fn quiet(&self) -> Option<tokio::sync::RwLockWriteGuard<'_, ()>> {
+        self.busy.try_write().ok()
     }
 
     /// Client d'une source, avec la clé d'API enregistrée (relue à chaque fois : une clé changée
@@ -134,6 +145,7 @@ impl Metadata {
         source: SourceId,
         external_id: String,
     ) -> Result<(), MetaError> {
+        let _busy = self.busy.read().await;
         self.enabled().await?;
         let client = self.source(source).await?;
         let id = external_id.clone();
@@ -148,6 +160,7 @@ impl Metadata {
 
     /// Relit les fiches liées d'une série ; un échec est enregistré, la fiche d'avant reste.
     pub async fn refresh(&self, series: i64) -> Result<(), MetaError> {
+        let _busy = self.busy.read().await;
         self.enabled().await?;
         let states = self.db.source_states(series).await?;
         for state in states {
@@ -188,6 +201,7 @@ impl Metadata {
     /// suivante reprendra) ; un autre échec est noté et la fiche passe en fin de file. Rend le
     /// nombre de fiches relues.
     pub async fn refresh_stale(&self) -> Result<usize, MetaError> {
+        let _busy = self.busy.read().await;
         let settings = self.db.settings().await?;
         if !settings.metadata_online || settings.metadata_refresh_days == 0 {
             return Ok(0);
@@ -325,6 +339,7 @@ impl Metadata {
 
     /// Rend le code de la raison d'un arrêt avant la fin.
     async fn identify_all(&self) -> Result<Option<String>, MetaError> {
+        let _busy = self.busy.read().await;
         let settings = self.db.settings().await?;
         if !settings.metadata_online {
             return Ok(None);

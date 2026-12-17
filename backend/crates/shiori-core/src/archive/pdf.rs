@@ -168,6 +168,8 @@ impl<'a> Device<'a> for Probe {
             self.decoded_pixels += u64::from(image.width()) * u64::from(image.height());
             let img = if self.decoded_pixels.saturating_mul(4) > MAX_ENTRY_SIZE {
                 Err("images de la page trop grandes, ensemble".to_owned())
+            } else if !intact(&image) {
+                Err("données de l'image abîmées (somme de contrôle fausse)".to_owned())
             } else {
                 decode(&image).map(|img| {
                     (
@@ -209,7 +211,50 @@ fn decode(image: &Image<'_, '_>) -> Result<RgbaImage, String> {
             None,
         ),
     }
-    out.ok_or_else(|| "image du PDF illisible".to_owned())
+    // Le décodeur de hayro, tolérant comme pdf.js, rend ce qu'il a pu lire : un flux coupé ou un
+    // filtre inconnu donnent une image plus petite que celle annoncée, jamais affichée.
+    // Pas pour un JPEG (ou JPEG 2000) : sa taille vient de son en-tête, que certains scanners
+    // écrivent à un pixel près de celle annoncée par le PDF, et il se lit quand même en entier.
+    let stream = match image {
+        Image::Raster(r) => r.stream(),
+        Image::Stencil(s) => s.stream(),
+    };
+    let own_size = stream
+        .filters()
+        .iter()
+        .any(|f| matches!(f, Filter::DctDecode | Filter::JpxDecode));
+    match out {
+        Some(img) if own_size || img.dimensions() == (image.width(), image.height()) => Ok(img),
+        Some(img) => Err(format!(
+            "image du PDF incomplète ({} × {} pixels lus sur {} × {})",
+            img.width(),
+            img.height(),
+            image.width(),
+            image.height()
+        )),
+        None => Err("image du PDF illisible".to_owned()),
+    }
+}
+
+/// Un flux `FlateDecode` au format zlib porte une somme de contrôle (Adler-32), que hayro ne
+/// vérifie pas : il affiche des pixels faux plutôt que rien. Les autres flux (deflate sans
+/// en-tête, autres filtres) n'ont rien à vérifier ici.
+fn intact(image: &Image<'_, '_>) -> bool {
+    let stream = match image {
+        Image::Raster(r) => r.stream(),
+        Image::Stencil(s) => s.stream(),
+    };
+    let raw = stream.raw_data();
+    let zlib = raw.len() >= 2
+        && raw[0] & 0x0f == 8
+        && raw[1] & 0x20 == 0
+        && (u16::from(raw[0]) << 8 | u16::from(raw[1])).is_multiple_of(31);
+    if stream.filters().as_slice() != [Filter::FlateDecode] || !zlib {
+        return true;
+    }
+    // Lu sans être gardé, et pas au-delà de ce qu'une page peut peser (bombe de décompression).
+    let mut inflated = flate2::read::ZlibDecoder::new(&raw[..]).take(MAX_ENTRY_SIZE + 1);
+    io::copy(&mut inflated, &mut io::sink()).is_ok_and(|n| n <= MAX_ENTRY_SIZE)
 }
 
 fn to_image(data: ImageData, alpha: Option<LumaData>) -> Option<RgbaImage> {

@@ -272,6 +272,30 @@ pub(crate) async fn insert_in(
     Ok(Some(id))
 }
 
+/// Bibliothèques ouvertes au compte `id`, à la place des précédentes.
+async fn set_libraries(
+    tx: &mut sqlx::SqliteConnection,
+    id: i64,
+    libraries: &[i64],
+) -> Result<(), Error> {
+    sqlx::query("DELETE FROM user_libraries WHERE user_id = ?")
+        .bind(id)
+        .execute(&mut *tx)
+        .await?;
+    for library in libraries {
+        // Une bibliothèque inconnue est ignorée plutôt que d'échouer sur la clé étrangère.
+        sqlx::query(
+            "INSERT OR IGNORE INTO user_libraries (user_id, library_id)
+             SELECT ?, id FROM libraries WHERE id = ?",
+        )
+        .bind(id)
+        .bind(library)
+        .execute(&mut *tx)
+        .await?;
+    }
+    Ok(())
+}
+
 impl Db {
     /// Crée un compte. Un lecteur reçoit l'accès à toutes les bibliothèques existantes (Q49) ;
     /// celles créées plus tard lui restent fermées jusqu'à ce qu'on les lui ouvre.
@@ -281,7 +305,21 @@ impl Db {
         password: &str,
         role: Role,
     ) -> Result<User, AccountError> {
-        let created = self.insert_user(username, password, role, false).await?;
+        self.create_user_with(username, password, role, None).await
+    }
+
+    /// Comme [`Db::create_user`], avec les bibliothèques d'un lecteur (toutes si `None`),
+    /// posées dans la même transaction : le compte n'existe jamais avec d'autres accès.
+    pub async fn create_user_with(
+        &self,
+        username: &str,
+        password: &str,
+        role: Role,
+        libraries: Option<&[i64]>,
+    ) -> Result<User, AccountError> {
+        let created = self
+            .insert_user(username, password, role, false, libraries)
+            .await?;
         Ok(created.expect("insertion sans condition"))
     }
 
@@ -293,7 +331,7 @@ impl Db {
         username: &str,
         password: &str,
     ) -> Result<Option<User>, AccountError> {
-        self.insert_user(username, password, Role::Admin, true)
+        self.insert_user(username, password, Role::Admin, true, None)
             .await
     }
 
@@ -305,15 +343,16 @@ impl Db {
         password: &str,
         role: Role,
         first: bool,
+        libraries: Option<&[i64]>,
     ) -> Result<Option<User>, AccountError> {
         let key = name_key(username)?;
         let hash = hash_password(password).await?;
         let mut tx = self.pool.begin().await?;
-        if insert_in(&mut tx, username, &key, &hash, role, first, !first)
-            .await?
-            .is_none()
-        {
+        let Some(id) = insert_in(&mut tx, username, &key, &hash, role, first, !first).await? else {
             return Ok(None);
+        };
+        if let Some(libraries) = libraries.filter(|_| role == Role::Reader) {
+            set_libraries(&mut tx, id, libraries).await?;
         }
         tx.commit().await?;
         Ok(self.user_by_name(username).await?)
@@ -452,21 +491,7 @@ impl Db {
             }
         }
         if let Some(libraries) = change.libraries {
-            sqlx::query("DELETE FROM user_libraries WHERE user_id = ?")
-                .bind(id)
-                .execute(&mut *tx)
-                .await?;
-            for library in libraries {
-                // Une bibliothèque inconnue est ignorée plutôt que d'échouer sur la clé étrangère.
-                sqlx::query(
-                    "INSERT OR IGNORE INTO user_libraries (user_id, library_id)
-                     SELECT ?, id FROM libraries WHERE id = ?",
-                )
-                .bind(id)
-                .bind(library)
-                .execute(&mut *tx)
-                .await?;
-            }
+            set_libraries(&mut tx, id, &libraries).await?;
         }
         tx.commit().await?;
         Ok(self.user_by_id(id).await?)

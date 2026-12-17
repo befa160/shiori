@@ -38,6 +38,9 @@ export const routes: RouteObject[] = [
       {
         path: '/',
         element: <Layout />,
+        // Une erreur d'affichage montre un écran traduit avec « Recharger », jamais celui, en
+        // anglais, de React Router.
+        ErrorBoundary: LoadFailed,
         children: [
           { index: true, element: <HomePage /> },
           { path: 'libraries/:id', element: <WithId>{(id) => <LibraryPage id={id} />}</WithId> },

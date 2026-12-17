@@ -16,7 +16,6 @@ use super::auth::{Admin, Me};
 use super::series::series_or_404;
 use super::{ApiError, ApiResult, App, int_id, invalid_body, invalid_query, source_id};
 
-/// Modifie les métadonnées d'un tome, comme [`patch_series`].
 impl From<MetaError> for ApiError {
     fn from(e: MetaError) -> Self {
         let message = e.to_string();

@@ -598,7 +598,6 @@ impl Db {
         Ok(true)
     }
 
-    /// Métadonnées fusionnées d'un tome et ses champs verrouillés.
     /// Titre de chaque tome d'une série qui en a un, par la même fusion que
     /// [`Db::volume_metadata`], en deux requêtes pour toute la série (une série peut compter
     /// des milliers de chapitres).
@@ -644,6 +643,7 @@ impl Db {
         Ok(titles)
     }
 
+    /// Métadonnées fusionnées d'un tome et ses champs verrouillés.
     pub(crate) async fn volume_metadata(
         &self,
         id: &str,

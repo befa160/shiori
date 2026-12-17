@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { FileHealth, LibrariesHealth } from '@/api/types'
+import { act } from 'react'
 import { json, mockApi, renderAt } from '@/test/render'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -112,5 +113,19 @@ describe('santé des bibliothèques', () => {
     renderAt('/admin')
     const card = within(await main().findByRole('region', { name: 'Santé des bibliothèques' }))
     expect(card.getByRole('link', { name: 'Voir la santé' })).toHaveAttribute('href', '/admin/health')
+  })
+
+  it('après « Mon compte » (version du serveur), la page de santé s’affiche', async () => {
+    mockApi({
+      '/api/libraries': () => json([]),
+      '/api/me/sessions': () => json([]),
+      '/api/health': () => json({ status: 'ok', version: '1.6.1' }),
+      '/api/admin/health': () => json(health),
+      [files()]: () => json([]),
+    })
+    const { router } = renderAt('/account', { staleTime: Infinity })
+    expect(await screen.findByText(/1\.6\.1/)).toBeInTheDocument()
+    await act(() => router.navigate('/admin/health'))
+    expect(await main().findByRole('heading', { name: 'Mangas' })).toBeInTheDocument()
   })
 })
