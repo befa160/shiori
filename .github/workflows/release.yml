@@ -1,10 +1,12 @@
 name: Release
 
-# Binaires (Q37) et image Docker (Q36) publiés sur un tag `v*`. Une PR qui modifie ce fichier,
+# Binaires (Q37) et image Docker (Q36) publiés sur un tag `v*` (poussé à la main, ou posé par
+# `tag.yml`, qui lance alors ce workflow sur le tag). Une PR qui modifie ce fichier,
 # le Dockerfile ou les dépendances Rust construit tout sans rien publier.
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
   pull_request:
     # Les dépendances Rust aussi : une crate qui ne compile plus en musl se voit dans sa PR.
     paths: [.github/workflows/release.yml, Dockerfile, backend/Cargo.lock]

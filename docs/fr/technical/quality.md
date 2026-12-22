@@ -12,6 +12,7 @@
 
 - `.github/workflows/ci.yml` : format, clippy et tests sous Linux et Windows (macOS chaque semaine et à la demande : `macos.yml`) ; couverture ; build et tests du front ; bout en bout ; audit des dépendances.
 - `docs.yml` : construit cette documentation et la publie sur GitHub Pages à chaque fusion sur `main`.
+- `tag.yml` (sur `main`) : quand la version de `backend/Cargo.toml` n'a pas encore de tag, pose `vX.Y.Z` et lance `release.yml` dessus. Les tags de préversion se poussent toujours à la main.
 - `release.yml` (sur un tag `v*`) : front construit une fois, binaires Linux x86_64 et aarch64 (musl, statiques), Windows x86_64, macOS aarch64 (non signé) ; chaque binaire est lancé et sa version comparée au tag ; archives et `SHA256SUMS` ; image Docker `distroless/static:nonroot` amd64 + arm64 essayée puis poussée sur `ghcr.io/befa160/shiori`. Le binaire macOS est construit à part et ajouté ensuite : sans machine macOS libre chez GitHub, la version sort sans lui, et relancer les jobs en échec l'ajoute. Un tag à suffixe (`v0.1.0-rc.1`) est une préversion.
 
 ## Versions

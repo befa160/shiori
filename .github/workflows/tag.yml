@@ -1,0 +1,41 @@
+name: Tag
+
+# Pose `vX.Y.Z` quand la version de `backend/Cargo.toml` sur `main` n'a pas encore son tag, puis
+# lance la publication : un tag posé avec le jeton d'Actions ne déclenche pas `release.yml` seul.
+# Une préversion (`v1.0.0-rc.1`) reste un tag posé à la main.
+on:
+  push:
+    branches: [main]
+    paths: [backend/Cargo.toml, .github/workflows/tag.yml]
+  workflow_dispatch:
+
+concurrency:
+  group: tag
+
+permissions:
+  contents: read
+
+jobs:
+  tag:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # créer le tag
+      actions: write # lancer release.yml
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Tag and release
+        run: |
+          version=$(grep -m1 '^version = ' backend/Cargo.toml | cut -d'"' -f2)
+          test -n "$version"
+          tag="v$version"
+          found=$(git ls-remote origin "refs/tags/$tag")
+          if [[ -n $found ]]; then
+            echo "$tag existe déjà."
+            exit 0
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
+          # En cas d'échec ici, le tag est posé : relancer par `gh workflow run release.yml --ref <tag>`.
+          gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref "$tag"
+        env:
+          GH_TOKEN: ${{ github.token }}
