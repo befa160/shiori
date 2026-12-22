@@ -50,6 +50,7 @@ Avant chaque commit : clippy sans avertissement, `cargo fmt` propre, tests verts
 - Ajouter une dépendance = prendre sa dernière version (`cargo info <crate>`, `npm view <paquet> version`) ; `npm outdated` doit rester vide et `cargo update` ne doit rien laisser en retard dans une PR qui touche aux dépendances.
 - Seules exceptions, figées volontairement et montées à la main : le nightly de la couverture (`NIGHTLY` dans la CI) et la version de `cargo-llvm-cov` ; dans `docs/`, `overrides.vite` en 6.x (VitePress 1 exige Vite 5, vulnérable, et ne fonctionne pas avec Vite 8) jusqu'à VitePress 2 stable.
 - Dependabot (`.github/dependabot.yml` : cargo, npm, GitHub Actions) ouvre chaque semaine une PR groupée par écosystème pour les mineures et correctifs, une PR par majeure ; fusion à la main, après la CI.
+- La PR qui regroupe les mises à jour de dépendances (routine hebdomadaire) monte elle aussi le numéro de correctif, comme une PR `feat/…` ou `fix/…` (voir « Méthode de travail ») ; le tag `vx.y.z` se pose après la fusion.
 
 ## Couverture de tests (obligatoire)
 
