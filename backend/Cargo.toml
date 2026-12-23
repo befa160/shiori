@@ -63,7 +63,7 @@ rars = { version = "0.13", default-features = false }
 hayro-interpret = { version = "0.10.0", default-features = false, features = ["embed-fonts"] }
 crc32fast = "1.5"
 # Fixtures PDF du testkit.
-pdf-writer = "0.15"
+pdf-writer = "0.16"
 rust-embed = { version = "8.14", default-features = false, features = ["mime-guess"] }
 zip = { version = "9.5", default-features = false, features = ["deflate-flate2-zlib-rs", "deflate64", "lzma", "xz", "ppmd"] }
 tempfile = "3.27"
