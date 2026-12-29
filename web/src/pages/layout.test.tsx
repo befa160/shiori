@@ -94,8 +94,10 @@ describe('sidebar réduite', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Réduire le menu' }))
     expect(sidebar()).toHaveAttribute('data-state', 'collapsed')
     expect(screen.getByRole('button', { name: 'Déplier le menu' })).toHaveAttribute('aria-expanded', 'false')
-    // Réduite, le libellé passe dans une infobulle au focus.
+    // Réduite, le libellé passe dans une infobulle au focus clavier (Radix n'ouvre plus l'infobulle
+    // quand le dernier geste était un clic : on simule donc une touche avant de donner le focus).
     const admin = within(sidebarNav()).getByRole('link', { name: 'Administration' })
+    await userEvent.keyboard('{Shift}')
     admin.focus()
     expect(await screen.findByRole('tooltip')).toHaveTextContent('Administration')
     unmount()
