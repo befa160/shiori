@@ -29,6 +29,15 @@ test('le service worker garde les pages lues et ouvre l’interface hors ligne',
   await context.setOffline(false)
 })
 
+test('l’interface s’ouvre hors ligne dès la première visite, sans avoir été rechargée', async ({ page, context }) => {
+  await page.goto('/')
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await context.setOffline(true)
+  await page.goto('/')
+  await expect(page.getByRole('navigation', { name: 'Navigation principale' }).first()).toBeVisible()
+  await context.setOffline(false)
+})
+
 test('l’interface s’ouvre quand le réseau échoue alors que le navigateur se croit en ligne', async ({ page, context }) => {
   await page.goto('/')
   await page.evaluate(() => navigator.serviceWorker.ready)
@@ -86,6 +95,20 @@ test('un tome téléchargé se lit sans réseau, et la page lue part au retour d
   await main.getByRole('region', { name: 'Tomes' }).getByRole('button', { name: /^Actions pour / }).first().click()
   await page.getByRole('menuitem', { name: 'Télécharger pour lire hors ligne' }).click()
   await expect(main.getByText('Téléchargé')).toBeVisible()
+
+  // Mise à jour de Shiori depuis le téléchargement : le code du lecteur a changé de nom, il est
+  // repris au lancement suivant, sans ouvrir de tome.
+  const reader = () =>
+    page.evaluate(async () => (await (await caches.open('shiori-shell-v1')).keys()).filter((r) => r.url.includes('/assets/Reader-')).length)
+  await page.evaluate(async () => {
+    const shell = await caches.open('shiori-shell-v1')
+    for (const key of await shell.keys()) if (key.url.includes('/assets/Reader-')) await shell.delete(key)
+  })
+  expect(await reader()).toBe(0)
+  // Un fichier déjà en mémoire ne repasserait pas par le service worker ; un nouveau nom, si.
+  await (await context.newCDPSession(page)).send('Network.clearBrowserCache')
+  await page.goto('/')
+  await expect.poll(reader).toBe(1)
 
   await context.setOffline(true)
   await page.goto('/downloads')

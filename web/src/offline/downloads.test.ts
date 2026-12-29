@@ -60,6 +60,28 @@ describe('tomes téléchargés', () => {
     expect(result.current.queue).toEqual([])
   })
 
+  it('attend un nouveau service worker avant de télécharger, et s’en passe si sa mise à jour échoue', async () => {
+    const fetch = serve()
+    const next = Object.assign(new EventTarget(), { state: 'installing' })
+    const registration = { update: vi.fn(async () => {}), installing: next as typeof next | null, waiting: null }
+    const before = Object.getOwnPropertyDescriptor(navigator, 'serviceWorker')
+    const worker = { controller: {}, addEventListener() {}, removeEventListener() {}, getRegistration: async () => registration }
+    Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: worker })
+    const result = state()
+    act(() => enqueue([request('a')]))
+    await waitFor(() => expect(registration.update).toHaveBeenCalled())
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(fetch).not.toHaveBeenCalled()
+    next.state = 'activated'
+    act(() => void next.dispatchEvent(new Event('statechange')))
+    await waitFor(() => expect(result.current.downloads).toHaveLength(1))
+    registration.update.mockRejectedValue(new Error('réseau coupé'))
+    act(() => enqueue([request('b')]))
+    await waitFor(() => expect(result.current.downloads).toHaveLength(2))
+    if (before) Object.defineProperty(navigator, 'serviceWorker', before)
+    else Reflect.deleteProperty(navigator, 'serviceWorker')
+  })
+
   it('sans service worker qui contrôle la page, refuse de télécharger et le dit', async () => {
     const fetch = serve()
     let changed = () => {}

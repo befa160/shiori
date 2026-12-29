@@ -32,7 +32,10 @@ const DOUBT_API_TIMEOUT_MS = 2000
 const DOUBT_MS = 20000
 let doubtUntil = 0
 
-self.addEventListener('install', () => self.skipWaiting())
+// L'interface est gardée dès l'installation : sans copie, une PWA ouverte une seule fois puis fermée
+// par le téléphone ne se rouvrirait pas sans réseau. Un échec annule l'installation (le navigateur
+// la retente à la visite suivante) ; d'ici là, le téléchargement d'un tome est refusé.
+self.addEventListener('install', (event) => event.waitUntil(saveShell().then(() => self.skipWaiting())))
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()))
 
 self.addEventListener('fetch', (event) => {
@@ -47,7 +50,7 @@ self.addEventListener('fetch', (event) => {
   } else if (url.pathname.startsWith('/assets/')) {
     event.respondWith(cacheFirst(request, SHELL, MAX_ASSETS))
   } else if (request.mode === 'navigate') {
-    if (self.navigator.onLine) event.waitUntil(refreshShell())
+    if (self.navigator.onLine) event.waitUntil(saveShell().catch(() => {})) // échec : la copie précédente reste
     event.respondWith(navigate(request))
   }
 })
@@ -89,14 +92,17 @@ async function cacheFirst(request, name, max) {
   return response
 }
 
-/** Copie de l'interface (`index.html`, la même pour toutes les routes), gardée pour hors ligne. */
-async function refreshShell() {
-  try {
-    const response = await fetch('/', { cache: 'no-cache' })
-    if (response.status === 200) await (await caches.open(SHELL)).put('/', response)
-  } catch {
-    // Réseau coupé entre-temps : la copie précédente reste.
+/** Copie de l'interface (`index.html`, la même pour toutes les routes), gardée pour hors ligne.
+ * Ses fichiers d'abord : jamais une page gardée sans le code qu'elle charge. */
+async function saveShell() {
+  const response = await fetch('/', { cache: 'no-cache' })
+  // Une réponse redirigée est la page de connexion d'un reverse proxy, pas l'interface.
+  if (response.status !== 200 || response.redirected) throw new Error('interface indisponible')
+  const shell = await caches.open(SHELL)
+  for (const [path] of (await response.clone().text()).matchAll(/\/assets\/[^"]+/g)) {
+    if (!(await shell.match(path))) await shell.add(path)
   }
+  await shell.put('/', response)
 }
 
 async function api(request) {
