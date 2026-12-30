@@ -22,6 +22,8 @@ const QUEUE = 'shiori.downloadQueue'
 const PARALLEL = 3
 /** Nouvel essai d'une file en pause quand le réseau semble là mais que le serveur ne répond pas. */
 const RETRY_MS = 30_000
+/** Attente la plus longue d'un nouveau service worker avant un tome. */
+const WORKER_MS = 10_000
 
 export interface Download {
   volumeId: string
@@ -96,6 +98,9 @@ function update(next: Partial<State>) {
  * reprend la file là où elle en était, au retour du réseau s'il manque (sinon chaque tome
  * échouerait aussitôt et sortirait de la file). */
 export async function resumeDownloads() {
+  // Après une mise à jour, le code du lecteur a changé de nom : repris ici, sinon les tomes déjà
+  // téléchargés ne s'ouvriraient plus sans réseau.
+  if (state.downloads.length > 0) import('@/reader/Reader').catch(() => {})
   const known = new Set(state.downloads.map((d) => d.volumeId))
   const cache = await caches.open(OFFLINE_CACHE)
   for (const key of await cache.keys()) {
@@ -222,7 +227,29 @@ function portrait() {
   return { width, height }
 }
 
+/** Met le service worker à jour avant un tome. Chrome repousse cette mise à jour tant que des
+ * requêtes passent, donc pendant tout un téléchargement : l'application fermée ensuite resterait
+ * hors ligne avec l'ancien. Sans réponse en 10 s, le téléchargement part quand même. */
+async function updateWorker() {
+  const registration = await navigator.serviceWorker?.getRegistration?.()
+  if (!registration) return
+  const activated = async () => {
+    await registration.update()
+    const next = registration.installing ?? registration.waiting
+    if (!next) return
+    await new Promise<void>((resolve) => {
+      const check = () => {
+        if (next.state === 'activated' || next.state === 'redundant') resolve()
+      }
+      next.addEventListener('statechange', check)
+      check()
+    })
+  }
+  await Promise.race([activated().catch(() => {}), new Promise((resolve) => setTimeout(resolve, WORKER_MS))])
+}
+
 async function download(job: Job, signal: AbortSignal) {
+  await updateWorker()
   const cache = await caches.open(OFFLINE_CACHE)
   const keep = async (url: string) => {
     // `no-store` : le service worker ne la garde pas une seconde fois dans le cache de lecture.

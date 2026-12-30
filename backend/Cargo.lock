@@ -2856,7 +2856,7 @@ dependencies = [
 
 [[package]]
 name = "shiori"
-version = "1.6.4"
+version = "1.6.5"
 dependencies = [
  "anyhow",
  "axum",
@@ -2894,7 +2894,7 @@ dependencies = [
 
 [[package]]
 name = "shiori-core"
-version = "1.6.4"
+version = "1.6.5"
 dependencies = [
  "alphanumeric-sort",
  "blake3",
@@ -2917,7 +2917,7 @@ dependencies = [
 
 [[package]]
 name = "shiori-db"
-version = "1.6.4"
+version = "1.6.5"
 dependencies = [
  "argon2",
  "blake3",
@@ -2938,7 +2938,7 @@ dependencies = [
 
 [[package]]
 name = "shiori-meta"
-version = "1.6.4"
+version = "1.6.5"
 dependencies = [
  "serde",
  "serde_json",
@@ -2949,7 +2949,7 @@ dependencies = [
 
 [[package]]
 name = "shiori-testkit"
-version = "1.6.4"
+version = "1.6.5"
 dependencies = [
  "image",
  "pdf-writer",
