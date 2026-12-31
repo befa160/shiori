@@ -6,6 +6,8 @@ import { type Width, coverImageUrl, pageImageUrl } from '@/api/client'
 import { useLibraries } from '@/api/queries'
 import type { ContinueItem, NewVolume, SeriesSummary } from '@/api/types'
 import { volumeLabel } from '@/browse/labels'
+import { CardMenuTrigger } from '@/browse/Parts'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
 import { titleHue } from './titleHue'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -233,7 +235,22 @@ export function SeriesCard({ series, eager }: { series: SeriesSummary; eager?: b
   )
 }
 
-/** Une entrée de « Continuer la lecture » : le tome en cours (avec sa page) ou le suivant. */
+/** Menu d'une vignette de l'accueil qui ouvre un tome : il mène à la page de la série. */
+function OpenSeriesMenu({ item }: { item: ContinueItem | NewVolume }) {
+  const { t, i18n } = useTranslation()
+  const label = `${item.series_name} · ${volumeLabel(item.volume, t, i18n.language)}`
+  return (
+    <DropdownMenu>
+      <CardMenuTrigger label={t('series.actions', { label })} />
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem asChild>
+          <Link to={`/series/${item.series_id}`}>{t('home.openSeries')}</Link>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
 /** Tome nouveau d'une série suivie : il ouvre le tome. */
 export function NewCard({ item, eager }: { item: NewVolume; eager?: boolean }) {
   const { t, i18n } = useTranslation()
@@ -247,11 +264,13 @@ export function NewCard({ item, eager }: { item: NewVolume; eager?: boolean }) {
       libraryId={item.library_id}
       progress={null}
       badges={[{ text: t('home.newBadge') }]}
+      actions={<OpenSeriesMenu item={item} />}
       eager={eager}
     />
   )
 }
 
+/** Une entrée de « Continuer la lecture » : le tome en cours (avec sa page) ou le suivant. */
 export function ContinueCard({ item, eager }: { item: ContinueItem; eager?: boolean }) {
   const { t, i18n } = useTranslation()
   const { volume } = item
@@ -267,6 +286,7 @@ export function ContinueCard({ item, eager }: { item: ContinueItem; eager?: bool
       progress={progress ? (progress.ordinal + 1) / progress.page_count : null}
       progressLabel={t('volume.progress', { label })}
       badges={progress ? undefined : [{ text: t('home.next') }]}
+      actions={<OpenSeriesMenu item={item} />}
       eager={eager}
     />
   )

@@ -74,6 +74,14 @@ describe('accueil', () => {
     expect(within(next).queryByRole('progressbar')).toBeNull()
   })
 
+  it('mène à la série par le menu d’une vignette de « Continuer la lecture »', async () => {
+    mockApi(api())
+    const { router } = renderAt('/')
+    await userEvent.click(await screen.findByRole('button', { name: 'Actions pour Ancienne · Tome 2' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Voir la série' }))
+    expect(router.state.location.pathname).toBe('/series/7')
+  })
+
   it('redemande « Continuer la lecture » à chaque affichage : une série lue ailleurs en disparaît', async () => {
     let items = reading
     mockApi({ ...api(), '/api/continue': () => json(items) })
@@ -131,6 +139,9 @@ describe('accueil', () => {
     expect(card).toHaveAttribute('href', '/read/v4')
     expect(card).toHaveTextContent('Tome 4')
     expect(card).toHaveTextContent('Nouveau')
+    await userEvent.click(within(section).getByRole('button', { name: 'Actions pour Récente · Tome 4' }))
+    expect(await screen.findByRole('menuitem', { name: 'Voir la série' })).toHaveAttribute('href', '/series/8')
+    await userEvent.keyboard('{Escape}')
     await userEvent.click(within(section).getByRole('button', { name: 'Tout marquer comme vu' }))
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Nouveautés' })).toBeNull())
     expect(fetch.mock.calls.some(([url, init]) => url === '/api/me/new/seen' && init?.method === 'POST')).toBe(true)

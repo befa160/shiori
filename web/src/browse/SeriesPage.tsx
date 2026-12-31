@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bell, BellRing, BookmarkCheck, BookmarkPlus, Download, Layers, EllipsisVertical, Pencil, Play, ScanSearch, type LucideIcon } from 'lucide-react'
+import { Bell, BellRing, BookmarkCheck, BookmarkPlus, Download, Layers, Pencil, Play, ScanSearch, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
@@ -9,13 +9,13 @@ import { useLibraries, useSeries, useVolume } from '@/api/queries'
 import type { SeriesDetail, SeriesVolume } from '@/api/types'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { Progress } from '@/components/ui/progress'
 import { issueText, toastFailure } from '@/i18n/errors'
 import { Cover, CoverCard, CoverGrid } from '@/library/Covers'
 import { cancel, enqueue, remove, useOffline } from '@/offline/downloads'
 import { volumeLabel, volumeTitle } from './labels'
-import { BackLink, QueryState } from './Parts'
+import { BackLink, CardMenuTrigger, QueryState } from './Parts'
 import { useIsAdmin } from '@/auth/session'
 import { IdentifyDialog } from './IdentifyDialog'
 import { SeriesReadMenu } from './SeriesReadMenu'
@@ -360,13 +360,7 @@ function VolumeMenu({
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger
-          aria-label={t('series.actions', { label })}
-          // Pastille de 36 px, zone de toucher de 44 px.
-          className="relative flex size-9 items-center justify-center rounded-full bg-black/70 text-white transition-colors after:absolute after:-inset-1 hover:bg-black/90"
-        >
-          <EllipsisVertical aria-hidden className="size-5" />
-        </DropdownMenuTrigger>
+        <CardMenuTrigger label={t('series.actions', { label })} />
         <DropdownMenuContent align="end">
           {!volume.progress?.finished && volume.page_count > 0 && (
             <DropdownMenuItem onSelect={() => mark.mutate(true)}>{t('series.markRead')}</DropdownMenuItem>

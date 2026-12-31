@@ -16,6 +16,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { toastFailure } from '@/i18n/errors'
+import { CardMenuTrigger } from './Parts'
 import { useSeriesAction } from './series'
 
 /** « Marquer comme lu / non lu » pour toute une série, pour le compte connecté (lot 10.3), sur sa
@@ -51,22 +52,15 @@ export function SeriesReadMenu({
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          {card ? (
-            // Pastille de 36 px, zone de toucher de 44 px, comme le menu d'un tome.
-            <button
-              type="button"
-              aria-label={label}
-              className="relative flex size-9 items-center justify-center rounded-full bg-black/70 text-white transition-colors after:absolute after:-inset-1 hover:bg-black/90"
-            >
-              <EllipsisVertical aria-hidden className="size-5" />
-            </button>
-          ) : (
+        {card ? (
+          <CardMenuTrigger label={label} />
+        ) : (
+          <DropdownMenuTrigger asChild>
             <Button size="icon-lg" variant="secondary" aria-label={label}>
               <EllipsisVertical aria-hidden />
             </Button>
-          )}
-        </DropdownMenuTrigger>
+          </DropdownMenuTrigger>
+        )}
         <DropdownMenuContent align="end">
           {status !== 'read' && <DropdownMenuItem onSelect={() => run(true)}>{t('series.markRead')}</DropdownMenuItem>}
           {status !== 'unread' && <DropdownMenuItem onSelect={() => setConfirm(true)}>{t('series.markUnread')}</DropdownMenuItem>}
