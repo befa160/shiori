@@ -36,7 +36,7 @@ ravif = { version = "0.13", default-features = false, features = ["threading"] }
 regex = "1.13"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
-quick-xml = { version = "0.42", features = ["serialize"] }
+quick-xml = { version = "0.43", features = ["serialize"] }
 # Client HTTP synchrone, rustls + ring (pur Rust côté build, pas de cmake sous Windows).
 ureq = "3.5"
 sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "sqlite-bundled", "migrate", "macros"] }
