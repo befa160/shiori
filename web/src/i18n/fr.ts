@@ -153,6 +153,7 @@ export const fr = {
     seeAll: 'Tout voir',
     seeAllNamed: 'Tout voir : {{name}}',
     next: 'Suivant',
+    openSeries: 'Voir la série',
     pageOf: '{{current, number}} / {{total, number}}',
     new: 'Nouveautés',
     newHint: 'Tomes ajoutés aux séries que vous suivez',

@@ -153,6 +153,7 @@ export const en: Translations = {
     seeAll: 'See all',
     seeAllNamed: 'See all: {{name}}',
     next: 'Next',
+    openSeries: 'View series',
     pageOf: '{{current, number}} / {{total, number}}',
     new: 'New volumes',
     newHint: 'Volumes added to the series you follow',

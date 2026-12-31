@@ -1,9 +1,10 @@
 import type { UseQueryResult } from '@tanstack/react-query'
-import { ChevronLeft } from 'lucide-react'
+import { ChevronLeft, EllipsisVertical } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
+import { DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
 import { errorText } from '@/i18n/errors'
 import { NotFound } from '@/pages/NotFound'
@@ -25,6 +26,18 @@ export function BackLink({ to, label }: { to: string; label: string }) {
         <span className="truncate">{label}</span>
       </Link>
     </Button>
+  )
+}
+
+/** Bouton ⋮ sur une couverture : pastille de 36 px, zone de toucher de 44 px. */
+export function CardMenuTrigger({ label }: { label: string }) {
+  return (
+    <DropdownMenuTrigger
+      aria-label={label}
+      className="relative flex size-9 items-center justify-center rounded-full bg-black/70 text-white transition-colors after:absolute after:-inset-1 hover:bg-black/90"
+    >
+      <EllipsisVertical aria-hidden className="size-5" />
+    </DropdownMenuTrigger>
   )
 }
 
